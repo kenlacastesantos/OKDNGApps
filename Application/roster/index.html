@@ -1,0 +1,1577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Team Roster 2027 (Cloud Sync v16 - Default 9.6H_0800 Export Mapping)</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --border: #d0d7de;
+    --text: #1f2328;
+    --muted: #57606a;
+    --primary: #0969da;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 20px;
+  }
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: var(--card);
+    padding: 16px 20px;
+    border-radius: 10px 10px 0 0;
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .header h1 { font-size: 20px; font-weight: 700; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  select, button, input[type="text"], textarea {
+    font-size: 13px;
+    padding: 7px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--text);
+  }
+  button {
+    cursor: pointer;
+    font-weight: 500;
+    transition: background 0.15s;
+  }
+  button:hover { background: #f3f4f6; }
+  button.primary {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  button.primary:hover { background: #0858b9; }
+  button.btn-sm {
+    font-size: 12px;
+    padding: 4px 10px;
+  }
+
+  /* Sync Status Banner */
+  .status-bar {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 10px 10px;
+    padding: 8px 18px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12.5px;
+  }
+  .status-bar.is-live { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+  .status-bar.is-error { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+  .status-bar.is-local { background: #f1f5f9; color: var(--muted); }
+  .status-dot {
+    width: 9px; height: 9px; border-radius: 999px; display: inline-block; background: #94a3b8; margin-right: 6px;
+  }
+  .status-dot.live { background: #16a34a; box-shadow: 0 0 6px #16a34a; }
+  .status-dot.syncing { background: #eab308; }
+  .status-dot.error { background: #dc2626; }
+
+  .paint-bar {
+    background: var(--card);
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .paint-bar span.label { font-size: 13px; font-weight: 600; margin-right: 4px; color: var(--muted); }
+  .code-btn {
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 2px solid transparent;
+    cursor: pointer;
+  }
+  .code-btn.active { border-color: #1f2328; box-shadow: 0 0 0 2px rgba(9,105,218,0.25); }
+  .table-wrap {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow-x: auto;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    margin-bottom: 16px;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  th, td {
+    border: 1px solid #e1e4e8;
+    padding: 6px 4px;
+    text-align: center;
+    min-width: 34px;
+  }
+  th {
+    background: #1f2937;
+    color: #fff;
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+  }
+  th.weekend { background: #374151; color: #fde68a; }
+  th.member-col, td.member-col {
+    text-align: left;
+    padding: 6px 12px;
+    font-weight: 600;
+    min-width: 130px;
+    position: sticky;
+    left: 0;
+    background: #fff;
+    z-index: 2;
+  }
+  th.member-col { background: #1f2937; z-index: 3; }
+  td.cell {
+    cursor: pointer;
+    font-weight: 600;
+    user-select: none;
+  }
+  td.cell:hover { outline: 2px solid var(--primary); outline-offset: -2px; }
+  .del-btn {
+    float: right;
+    background: none;
+    border: none;
+    color: #cf222e;
+    font-size: 12px;
+    padding: 0 4px;
+    opacity: 0.5;
+  }
+  .del-btn:hover { opacity: 1; background: none; }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+  }
+  .card h2 { font-size: 15px; margin-bottom: 10px; }
+  .legend-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 6px;
+    font-size: 12px;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px;
+    border-radius: 4px;
+  }
+  .badge {
+    display: inline-block;
+    min-width: 36px;
+    text-align: center;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 11px;
+  }
+  .DS  { background: #dbeafe; color: #1e40af; }
+  .MS  { background: #fef3c7; color: #92400e; }
+  .OD  { background: #f3f4f6; color: #4b5563; }
+  .OC  { background: #fee2e2; color: #991b1b; }
+  .PH  { background: #ede9fe; color: #5b21b6; }
+  .AL  { background: #d1fae5; color: #065f46; }
+  .SL  { background: #fce7f3; color: #9d174d; }
+  .EL  { background: #ffedd5; color: #9a3412; }
+  .BL  { background: #fae8ff; color: #86198f; }
+  .LT  { background: #fef9c3; color: #854d0e; }
+  .OS  { background: #e0e7ff; color: #3730a3; }
+  .WFH { background: #ccfbf1; color: #115e59; }
+  .TR  { background: #e0f2fe; color: #075985; }
+
+  .highlight-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    border-left: 5px solid var(--primary);
+  }
+  .highlight-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .highlight-left label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .highlight-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: center;
+    flex: 1;
+  }
+  .hl-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: #f8fafc;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+  }
+  .hl-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .hl-title.on-shift { color: #1e40af; }
+  .hl-title.on-call { color: #991b1b; }
+  .hl-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .hl-pill.shift { background: #dbeafe; color: #1e3a8a; border: 1px solid #93c5fd; }
+  .hl-pill.call { background: #fee2e2; color: #7f1d1d; border: 1px solid #fca5a5; }
+  .hl-empty { font-size: 12px; color: var(--muted); font-style: italic; }
+
+  th.day-header { cursor: pointer; transition: background 0.15s; }
+  th.day-header:hover { background: #4b5563; }
+  th.day-header.selected-day {
+    background: #0969da !important;
+    color: #ffffff !important;
+    box-shadow: inset 0 -3px 0 #fde047;
+  }
+  td.selected-col {
+    outline: 2px solid #0969da;
+    outline-offset: -2px;
+    filter: brightness(0.96);
+    position: relative;
+    z-index: 1;
+  }
+  td.selected-col.OC {
+    outline: 2px solid #dc2626;
+    box-shadow: inset 0 0 0 1px #dc2626;
+  }
+
+  /* Modal */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.48);
+    display: none; align-items: center; justify-content: center; z-index: 200; padding: 14px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal { background: #fff; border-radius: 12px; width: 100%; max-width: 520px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.22); }
+  .modal-head {
+    background: #1f2937; color: #fff; padding: 12px 16px; font-weight: 700;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .modal-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .modal-foot { padding: 10px 16px; background: #f8fafc; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .form-control { width: 100%; border: 1px solid var(--border); border-radius: 6px; padding: 7px 9px; font-size: 13px; font-family: inherit; }
+
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; background: #1e293b; color: #fff;
+    padding: 9px 14px; border-radius: 8px; font-size: 12.5px; opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 250;
+  }
+  .toast.show { opacity: 1; }
+
+  .btn-lock {
+    background: #fef2f2;
+    color: #991b1b;
+    border-color: #fca5a5;
+    font-weight: 700;
+  }
+  .btn-lock:hover { background: #fee2e2; }
+  .btn-lock.is-unlocked {
+    background: #ecfdf5;
+    color: #065f46;
+    border-color: #6ee7b7;
+  }
+  .btn-lock.is-unlocked:hover { background: #d1fae5; }
+  .roster-locked-banner {
+    background: #fffbeb;
+    border: 1px solid #fcd34d;
+    color: #92400e;
+    border-radius: 8px;
+    padding: 8px 14px;
+    margin-bottom: 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  body.is-locked td.cell { cursor: not-allowed; opacity: 0.92; }
+  body.is-locked td.cell:hover { outline: none; }
+  body.is-locked .del-btn { display: none; }
+  body.is-locked .mgr-only { display: none !important; }
+  th.day-header.blackout-day {
+    background: #6b7280 !important;
+    color: #f9fafb !important;
+    box-shadow: inset 0 -3px 0 #9ca3af;
+  }
+  td.cell.blackout-cell {
+    background-color: #e5e7eb !important;
+    color: #374151 !important;
+    box-shadow: inset 0 0 0 1.5px rgba(107, 114, 128, 0.55);
+  }
+  .blackout-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+    border-radius: 999px;
+    padding: 3px 10px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .blackout-pill button {
+    border: none;
+    background: none;
+    color: #991b1b;
+    font-weight: 800;
+    padding: 0 2px;
+    cursor: pointer;
+  }
+  td.cell { position: relative; }
+  td.cell.has-comment::after {
+    content: "";
+    position: absolute;
+    top: 0; right: 0;
+    width: 0; height: 0;
+    border-style: solid;
+    border-width: 0 7px 7px 0;
+    border-color: transparent #d97706 transparent transparent;
+    pointer-events: none;
+  }
+  .comment-hint { font-size: 11px; color: var(--muted); }
+
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Team Roster 2027</h1>
+  <div class="controls">
+    <select id="monthSelect"></select>
+    <input type="text" id="newMember" placeholder="Add team member..." onkeydown="if(event.key==='Enter')addMember()">
+    <button class="primary" onclick="addMember()">+ Add</button>
+    <button id="lockToggleBtn" class="btn-lock" onclick="toggleRosterLock()">🔒 Roster Locked</button>
+    <button id="blackoutBtn" class="mgr-only" onclick="openBlackoutModal()">🚫 Blackout Dates</button>
+    <button onclick="openSyncModal()">☁️ Cloud Sync</button>
+    <button onclick="document.getElementById('importExcelFile').click()">Import Excel</button>
+    <input type="file" id="importExcelFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="importExcel(event)">
+    <button onclick="openExportModal()">Export CSV</button>
+    <button onclick="resetData()">Reset to Excel Data</button>
+  </div>
+</div>
+
+<div class="status-bar is-local" id="statusBar">
+  <div>
+    <span class="status-dot" id="statusDot"></span>
+    <span id="statusText">Local Mode — Changes save in this browser. Click <strong>Cloud Sync</strong> to connect Firebase Firestore for live team sync.</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px;font-size:12px;">
+    <span id="lastSyncText">Last sync: —</span>
+    <button class="btn-sm" onclick="forcePushCloud()">⬆ Push</button>
+    <button class="btn-sm" onclick="forcePullCloud()">⬇ Pull</button>
+  </div>
+</div>
+
+<div class="roster-locked-banner" id="lockedBanner">
+  <span>🔒 <strong>View-Only Mode:</strong> Shifts are locked. Click any cell to add or view a comment — only your Manager can unlock to edit shifts, import Excel, or manage members. <em>Note: Right Click to input comment.</em></span>
+  <button class="btn-sm" onclick="toggleRosterLock()">Manager Unlock</button>
+</div>
+<div class="paint-bar" id="paintBar">
+  <span class="label">Select Brush (click cells to assign):</span>
+  <span style="margin-left:auto;font-size:12px;color:var(--muted);font-weight:600;">Note: Right Click to input comment</span>
+</div>
+
+<div class="highlight-panel" id="highlightPanel">
+  <div class="highlight-left">
+    <label for="daySelect">Highlight Day:</label>
+    <select id="daySelect"></select>
+  </div>
+  <div class="highlight-groups" id="highlightGroups"></div>
+</div>
+
+<div class="table-wrap">
+  <table id="rosterTable"></table>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h2>Monthly Summary</h2>
+    <table id="summaryTable"></table>
+  </div>
+  <div class="card">
+    <h2>Shift &amp; Leave Legend</h2>
+    <div class="legend-grid" id="legendGrid"></div>
+  </div>
+</div>
+
+<!-- Cloud Sync Modal -->
+<div class="modal-bg" id="syncModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span>☁️ Firebase Firestore Sync</span>
+      <button style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;padding:0;" onclick="closeModal('syncModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:12px;color:var(--muted);background:#f8fafc;padding:8px 10px;border-radius:6px;border:1px solid var(--border);">
+        Pre-configured for <strong>okada-resource-planner</strong> using its own document (<strong>team_roster_2027_team</strong>) so it won't overwrite your Weekly Resource Planner. Every edit auto-syncs with a 400ms debounce.
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <div>
+          <label style="font-size:12px;font-weight:700;color:var(--muted);">Collection</label>
+          <input type="text" id="fsCol" class="form-control" />
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:700;color:var(--muted);">Document ID</label>
+          <input type="text" id="fsDoc" class="form-control" />
+        </div>
+      </div>
+      <div>
+        <label style="font-size:12px;font-weight:700;color:var(--muted);">Firebase Config JSON</label>
+        <textarea id="fsCfg" class="form-control" style="font-family:Consolas,monospace;font-size:11.5px;min-height:115px;"></textarea>
+      </div>
+      <label style="display:flex;align-items:center;gap:7px;font-size:12.5px;cursor:pointer;">
+        <input type="checkbox" id="fsEnabled" /> Enable real-time cloud sync
+      </label>
+    </div>
+    <div class="modal-foot">
+      <div style="display:flex;gap:6px;">
+        <button class="btn-sm" onclick="forcePushCloud()">⬆ Push Local</button>
+        <button class="btn-sm" onclick="forcePullCloud()">⬇ Pull Cloud</button>
+      </div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn-sm" onclick="closeModal('syncModal')">Cancel</button>
+        <button class="btn-sm primary" onclick="saveSyncSettings()">Save &amp; Connect</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- Manager Lock Modal -->
+<div class="modal-bg" id="lockModal">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-head">
+      <span id="lockModalTitle">🔒 Manager Access</span>
+      <button style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;padding:0;" onclick="closeModal('lockModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="lockModalDesc" style="font-size:12.5px;color:var(--muted);">
+        Enter the Manager passcode to unlock the roster for editing.
+      </div>
+      <div>
+        <label style="font-size:12px;font-weight:700;color:var(--muted);">Manager Passcode</label>
+        <input type="password" id="managerPinInput" class="form-control" placeholder="Enter passcode..." onkeydown="if(event.key==='Enter')submitLockModal()" />
+      </div>
+      <div id="lockChangeWrap" style="display:none;border-top:1px solid var(--border);padding-top:10px;margin-top:4px;">
+        <label style="font-size:12px;font-weight:700;color:var(--muted);">New Manager Passcode (optional)</label>
+        <input type="password" id="newManagerPinInput" class="form-control" placeholder="Leave blank to keep current" />
+      </div>
+    </div>
+    <div class="modal-foot" style="justify-content:flex-end;">
+      <button class="btn-sm" onclick="closeModal('lockModal')">Cancel</button>
+      <button class="btn-sm primary" id="lockModalSubmit" onclick="submitLockModal()">Unlock Roster</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Cell Comment Modal (available in View-Only Mode too) -->
+<div class="modal-bg" id="commentModal">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-head">
+      <span id="commentModalTitle">💬 Cell Comment</span>
+      <button style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;padding:0;" onclick="closeModal('commentModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div id="commentModalMeta" style="font-size:12.5px;color:var(--muted);"></div>
+      <div>
+        <label style="font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Comment / Note</label>
+        <textarea id="commentInput" class="form-control" rows="4" placeholder="Add a comment or request (e.g., Swap request with Cris, half-day note...)" style="resize:vertical;font-family:inherit;"></textarea>
+      </div>
+      <div class="comment-hint">Comments save locally and sync to Cloud Firestore even while the roster is locked.</div>
+    </div>
+    <div class="modal-foot" style="justify-content:space-between;">
+      <button class="btn-sm" style="color:#dc2626;border-color:#fca5a5;" id="commentDeleteBtn" onclick="deleteCellComment()">Delete Comment</button>
+      <div style="display:flex;gap:6px;">
+        <button class="btn-sm" onclick="closeModal('commentModal')">Cancel</button>
+        <button class="btn-sm primary" onclick="saveCellComment()">Save Comment</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Blackout Dates Modal (Manager Unlocked only) -->
+<div class="modal-bg" id="blackoutModal">
+  <div class="modal" style="max-width:480px;">
+    <div class="modal-head">
+      <span>🚫 Blackout Dates (No Leave Filing)</span>
+      <button style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;padding:0;" onclick="closeModal('blackoutModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:12.5px;color:var(--muted);">
+        Team members cannot file leave codes (<strong>AL, SL, EL, BL</strong>) on blackout dates.
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;">
+        <div>
+          <label style="font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Start Date</label>
+          <input type="date" id="blackoutStart" class="form-control" />
+        </div>
+        <div>
+          <label style="font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">End Date</label>
+          <input type="date" id="blackoutEnd" class="form-control" />
+        </div>
+        <button class="btn-sm primary" style="height:33px;" onclick="addBlackoutRange()">+ Add</button>
+      </div>
+      <div>
+        <label style="font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Reason / Note (optional)</label>
+        <input type="text" id="blackoutReason" class="form-control" placeholder="e.g., Peak Season, Audit, Go-Live..." />
+      </div>
+      <div>
+        <label style="font-size:12px;font-weight:700;color:var(--muted);display:block;margin-bottom:6px;">Active Blackout Dates</label>
+        <div id="blackoutList" style="display:flex;flex-wrap:wrap;gap:6px;max-height:160px;overflow-y:auto;"></div>
+      </div>
+    </div>
+    <div class="modal-foot" style="justify-content:flex-end;">
+      <button class="btn-sm" onclick="closeModal('blackoutModal')">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- Export Options Modal -->
+<div class="modal-bg" id="exportModal">
+  <div class="modal" style="max-width:440px;">
+    <div class="modal-head">
+      <span>⬇ Export Roster CSV</span>
+      <button style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;padding:0;" onclick="closeModal('exportModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div style="font-size:12.5px;color:var(--muted);">
+        Choose an export option for <strong id="exportMonthLabel"></strong>:
+      </div>
+
+      <label style="display:flex;align-items:flex-start;gap:8px;padding:10px;border:1px solid var(--border);border-radius:8px;cursor:pointer;background:#f8fafc;">
+        <input type="radio" name="exportMode" value="month" checked onchange="toggleExportModeUI()" style="margin-top:3px;" />
+        <div>
+          <div style="font-weight:700;font-size:13px;">Whole Month (All Tagged Statuses)</div>
+          <div style="font-size:11.5px;color:var(--muted);">Exports every day in the selected month with all shift, leave, and duty codes.</div>
+        </div>
+      </label>
+
+      <label style="display:flex;align-items:flex-start;gap:8px;padding:10px;border:1px solid var(--border);border-radius:8px;cursor:pointer;background:#f8fafc;">
+        <input type="radio" name="exportMode" value="week_ph_od" onchange="toggleExportModeUI()" style="margin-top:3px;" />
+        <div style="width:100%;">
+          <div style="font-weight:700;font-size:13px;">Specific Date Range (Custom Shift Mapping)</div>
+          <div style="font-size:11.5px;color:var(--muted);margin-bottom:8px;">Freely choose the start and end day: Sat–Sun <strong>OC</strong> &amp; <strong>OD</strong> export as <code>RDO</code>; <strong>PH</strong> exports as <code>PH</code>; <strong>DS</strong>, Mon–Fri <strong>OC</strong>, and all other codes export as <code>9.6H_0800</code>.</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div>
+              <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:3px;">Start Day</label>
+              <select id="exportStartDay" class="form-control" disabled></select>
+            </div>
+            <div>
+              <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:3px;">End Day</label>
+              <select id="exportEndDay" class="form-control" disabled></select>
+            </div>
+          </div>
+        </div>
+      </label>
+    </div>
+    <div class="modal-foot" style="justify-content:flex-end;">
+      <button class="btn-sm" onclick="closeModal('exportModal')">Cancel</button>
+      <button class="btn-sm primary" onclick="runSelectedExport()">Download CSV</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+const CODES = [
+  { code: 'DS',  label: 'Day Shift (8AM - 5:30PM)' },
+  { code: 'MS',  label: 'Afternoon Shift (11AM - 8:30PM)' },
+  { code: 'OD',  label: 'Off Day' },
+  { code: 'OC',  label: 'On Call' },
+  { code: 'PH',  label: 'Public Holiday' },
+  { code: 'AL',  label: 'Annual Leave' },
+  { code: 'SL',  label: 'Sick Leave' },
+  { code: 'EL',  label: 'Emergency Leave' },
+  { code: 'BL',  label: 'Birthday Leave' },
+  { code: 'LT',  label: 'Late' },
+  { code: 'OS',  label: 'Offset' },
+  { code: 'WFH', label: 'Work From Home' },
+  { code: 'TR',  label: 'On Training' }
+];
+
+const INITIAL_DATA = {"2027-01": {"Carmie": ["PH", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD"], "Rielmart": ["PH", "OD", "OD", "BL", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD"], "Cris": ["DS", "OD", "OD", "OC", "OC", "OC", "OC", "OC", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OC", "OC", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD"], "Charm": ["OC", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OC", "OC", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "OC", "OC", "OC", "OC", "OC", "OD", "OD"], "Ken": ["PH", "OC", "OC", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "OC", "OC", "OC", "OC", "OC", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OC", "OC"], "Andrew": ["DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "OC", "OC", "OC", "OC", "OC", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OC", "OC", "DS", "DS", "DS", "DS", "DS", "OD", "OD"]}, "2027-02": {"Carmie": ["DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD"], "Rielmart": ["DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD"], "Cris": ["OC", "OC", "OC", "OC", "OC", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OC", "OC", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD"], "Charm": ["DS", "DS", "DS", "DS", "DS", "OC", "OC", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "OC", "OC", "OC", "OC", "OC", "OD", "OD"], "Ken": ["DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "OC", "OC", "OC", "OC", "OC", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OC", "OC"], "Andrew": ["DS", "DS", "DS", "DS", "DS", "OD", "OD", "OC", "OC", "OC", "OC", "OC", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OC", "OC", "DS", "DS", "DS", "DS", "DS", "OD", "OD"]}, "2027-03": {"Carmie": ["DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS"], "Rielmart": ["DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS"], "Cris": ["OC", "OC", "OC", "OC", "OC", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OC", "OC", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "OC", "OC", "OC"], "Charm": ["DS", "DS", "DS", "DS", "DS", "OC", "OC", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "OC", "OC", "OC", "OC", "OC", "OD", "OD", "DS", "DS", "DS"], "Ken": ["DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "OC", "OC", "OC", "OC", "OC", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OC", "OC", "DS", "DS", "DS"], "Andrew": ["DS", "DS", "DS", "DS", "DS", "OD", "OD", "OC", "OC", "OC", "OC", "OC", "OD", "OD", "DS", "DS", "DS", "DS", "DS", "OC", "OC", "DS", "DS", "DS", "DS", "DS", "OD", "OD", "DS", "DS", "DS"]}};
+const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'
+];
+const DAYS = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+const STORAGE_KEY = 'team_roster_2027_v1';
+const FS_KEY = 'team_roster_2027_fs_v1';
+
+const DEFAULT_FS = {
+  enabled: true,
+  collection: 'resource_planners',
+  docId: 'team_roster_2027_team',
+  config: {
+    apiKey: "AIzaSyC8NdyXEpnOTWT75jh0WbsAVKqpnDlQg6I",
+    authDomain: "okada-resource-planner.firebaseapp.com",
+    projectId: "okada-resource-planner",
+    storageBucket: "okada-resource-planner.firebasestorage.app",
+    messagingSenderId: "517316550634",
+    appId: "1:517316550634:web:bee01a5a70f1216c385c93"
+  }
+};
+
+let state = loadState();
+let currentMonth = '2027-01';
+let activeBrush = 'DS';
+let selectedDay = 1;
+
+// Sync state
+let fsDb = null;
+let fsUnsub = null;
+let pushTimer = null;
+let isApplyingRemote = false;
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+function setBanner(mode, msg, tsText) {
+  const bar = document.getElementById('statusBar');
+  const dot = document.getElementById('statusDot');
+  const txt = document.getElementById('statusText');
+  bar.className = 'status-bar ' + (mode === 'live' ? 'is-live' : mode === 'error' ? 'is-error' : 'is-local');
+  dot.className = 'status-dot ' + (mode === 'live' ? 'live' : mode === 'syncing' ? 'syncing' : mode === 'error' ? 'error' : '');
+  txt.innerHTML = msg;
+  if (tsText) document.getElementById('lastSyncText').textContent = 'Last sync: ' + tsText;
+}
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) return JSON.parse(saved);
+  } catch (e) {}
+  return {
+    members: ['Carmie', 'Rielmart', 'Cris', 'Charm', 'Ken', 'Andrew'],
+    roster: JSON.parse(JSON.stringify(INITIAL_DATA))
+  };
+}
+
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  if (!isApplyingRemote) schedulePush();
+}
+
+function daysInMonth(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  return new Date(y, m, 0).getDate();
+}
+
+function ensureMonth(ym) {
+  if (!state.roster[ym]) state.roster[ym] = {};
+  const [y, m] = ym.split('-').map(Number);
+  const total = daysInMonth(ym);
+  state.members.forEach(name => {
+    if (!state.roster[ym][name] || state.roster[ym][name].length !== total) {
+      state.roster[ym][name] = Array.from({ length: total }, (_, i) => {
+        const dow = new Date(y, m - 1, i + 1).getDay();
+        return (dow === 0 || dow === 6) ? 'OD' : 'DS';
+      });
+    }
+  });
+}
+
+
+// --- Cell Comments (allowed even in View-Only / Locked mode) ---
+let commentCtx = null;
+
+function getCommentKey(ym, name, day) {
+  return `${ym}|${name}|${day}`;
+}
+
+function ensureComments() {
+  if (!state.comments || typeof state.comments !== 'object') state.comments = {};
+}
+
+function openCommentModal(ym, name, day, code) {
+  ensureComments();
+  commentCtx = { ym, name, day };
+  const key = getCommentKey(ym, name, day);
+  const existing = state.comments[key] || '';
+  document.getElementById('commentModalTitle').textContent = existing ? '💬 Edit Comment' : '💬 Add Comment';
+  document.getElementById('commentModalMeta').innerHTML = `<strong>${esc(name)}</strong> · ${esc(ym)}-${String(day).padStart(2,'0')} · Shift: <strong>${esc(code || '—')}</strong>`;
+  document.getElementById('commentInput').value = existing;
+  document.getElementById('commentDeleteBtn').style.visibility = existing ? 'visible' : 'hidden';
+  openModal('commentModal');
+  setTimeout(() => document.getElementById('commentInput').focus(), 40);
+}
+
+function saveCellComment() {
+  if (!commentCtx) return;
+  ensureComments();
+  const key = getCommentKey(commentCtx.ym, commentCtx.name, commentCtx.day);
+  const val = document.getElementById('commentInput').value.trim();
+  if (val) {
+    state.comments[key] = val;
+    toast('💬 Comment saved.');
+  } else {
+    delete state.comments[key];
+    toast('Comment cleared.');
+  }
+  closeModal('commentModal');
+  saveState();
+  render();
+}
+
+function deleteCellComment() {
+  if (!commentCtx) return;
+  ensureComments();
+  const key = getCommentKey(commentCtx.ym, commentCtx.name, commentCtx.day);
+  delete state.comments[key];
+  closeModal('commentModal');
+  saveState();
+  render();
+  toast('Comment deleted.');
+}
+
+// --- Blackout Dates (Manager Unlocked only; blocks AL/SL/EL/BL) ---
+const LEAVE_CODES = new Set(['AL', 'SL', 'EL', 'BL']);
+
+function ensureBlackouts() {
+  if (!Array.isArray(state.blackoutDates)) state.blackoutDates = [];
+}
+
+function getBlackoutForDate(isoDate) {
+  ensureBlackouts();
+  return state.blackoutDates.find(b => b && b.date === isoDate) || null;
+}
+
+function openBlackoutModal() {
+  if (isRosterLocked) {
+    toast('🔒 Unlock Manager mode to manage blackout dates.');
+    return;
+  }
+  ensureBlackouts();
+  const total = daysInMonth(currentMonth);
+  const defaultDate = `${currentMonth}-${String(Math.min(selectedDay, total)).padStart(2, '0')}`;
+  document.getElementById('blackoutStart').value = defaultDate;
+  document.getElementById('blackoutEnd').value = defaultDate;
+  document.getElementById('blackoutReason').value = '';
+  renderBlackoutList();
+  openModal('blackoutModal');
+}
+
+function renderBlackoutList() {
+  ensureBlackouts();
+  const el = document.getElementById('blackoutList');
+  if (!el) return;
+  const sorted = state.blackoutDates.slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  if (!sorted.length) {
+    el.innerHTML = '<span style="font-size:12px;color:var(--muted);font-style:italic;">No blackout dates configured.</span>';
+    return;
+  }
+  el.innerHTML = sorted.map(b => `
+    <span class="blackout-pill">
+      <span>${esc(b.date)}${b.reason ? ` · ${esc(b.reason)}` : ''}</span>
+      <button title="Remove" onclick="removeBlackoutDate('${esc(b.date)}')">×</button>
+    </span>
+  `).join('');
+}
+
+function addBlackoutRange() {
+  if (isRosterLocked) return;
+  const startVal = document.getElementById('blackoutStart').value;
+  const endVal = document.getElementById('blackoutEnd').value || startVal;
+  const reason = document.getElementById('blackoutReason').value.trim();
+  if (!startVal) {
+    alert('Please select a start date.');
+    return;
+  }
+  if (endVal < startVal) {
+    alert('End date cannot be earlier than start date.');
+    return;
+  }
+  ensureBlackouts();
+  const [sy, sm, sd] = startVal.split('-').map(Number);
+  const [ey, em, ed] = endVal.split('-').map(Number);
+  const startUtc = Date.UTC(sy, sm - 1, sd);
+  const endUtc = Date.UTC(ey, em - 1, ed);
+  let added = 0;
+  for (let t = startUtc; t <= endUtc; t += 86400000) {
+    const dt = new Date(t);
+    const iso = `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, '0')}-${String(dt.getUTCDate()).padStart(2, '0')}`;
+    const existing = state.blackoutDates.find(b => b.date === iso);
+    if (existing) {
+      if (reason) existing.reason = reason;
+    } else {
+      state.blackoutDates.push({ date: iso, reason });
+      added++;
+    }
+  }
+  document.getElementById('blackoutReason').value = '';
+  saveState();
+  renderBlackoutList();
+  render();
+  toast(`🚫 Added ${added} blackout date(s).`);
+}
+
+function removeBlackoutDate(isoDate) {
+  if (isRosterLocked) return;
+  ensureBlackouts();
+  state.blackoutDates = state.blackoutDates.filter(b => b.date !== isoDate);
+  saveState();
+  renderBlackoutList();
+  render();
+  toast(`Removed blackout ${isoDate}.`);
+}
+
+// --- Manager Lock (Default: LOCKED / View-Only) ---
+const DEFAULT_MANAGER_PIN = 'MANAGER2027';
+const LOCK_SESSION_KEY = 'team_roster_2027_mgr_unlocked';
+const PIN_KEY = 'team_roster_2027_mgr_pin';
+let isRosterLocked = (state && typeof state.isLocked === 'boolean') ? state.isLocked : true;
+
+function getManagerPin() {
+  try {
+    return (state && state.managerPin) || localStorage.getItem(PIN_KEY) || DEFAULT_MANAGER_PIN;
+  } catch (e) {
+    return DEFAULT_MANAGER_PIN;
+  }
+}
+
+function updateLockUI() {
+  document.body.classList.toggle('is-locked', isRosterLocked);
+  const btn = document.getElementById('lockToggleBtn');
+  const banner = document.getElementById('lockedBanner');
+  if (btn) {
+    if (isRosterLocked) {
+      btn.textContent = '🔒 Roster Locked';
+      btn.classList.remove('is-unlocked');
+    } else {
+      btn.textContent = '🔓 Manager Unlocked';
+      btn.classList.add('is-unlocked');
+    }
+  }
+  if (banner) banner.style.display = isRosterLocked ? 'flex' : 'none';
+}
+
+function requireUnlocked() {
+  if (isRosterLocked) {
+    toast('🔒 Roster is locked. Manager access required to edit.');
+    return false;
+  }
+  return true;
+}
+
+function toggleRosterLock() {
+  document.getElementById('managerPinInput').value = '';
+  document.getElementById('newManagerPinInput').value = '';
+  if (isRosterLocked) {
+    document.getElementById('lockModalTitle').textContent = '🔒 Manager Unlock';
+    document.getElementById('lockModalDesc').textContent = 'Enter the Manager passcode to unlock the roster for editing. (Default: MANAGER2027)';
+    document.getElementById('lockModalSubmit').textContent = 'Unlock Roster';
+    document.getElementById('lockChangeWrap').style.display = 'block';
+  } else {
+    document.getElementById('lockModalTitle').textContent = '🔓 Lock Roster';
+    document.getElementById('lockModalDesc').textContent = 'Enter the Manager passcode to lock the roster back to view-only mode.';
+    document.getElementById('lockModalSubmit').textContent = 'Lock Roster';
+    document.getElementById('lockChangeWrap').style.display = 'none';
+  }
+  openModal('lockModal');
+  setTimeout(() => document.getElementById('managerPinInput').focus(), 40);
+}
+
+function submitLockModal() {
+  const entered = document.getElementById('managerPinInput').value.trim();
+  if (entered !== getManagerPin()) {
+    alert('Invalid Manager passcode.');
+    return;
+  }
+  if (isRosterLocked) {
+    const newPin = document.getElementById('newManagerPinInput').value.trim();
+    if (newPin) {
+      localStorage.setItem(PIN_KEY, newPin);
+      if (state && typeof state === 'object') {
+        state.managerPin = newPin;
+        saveState();
+      }
+      toast('Manager passcode updated.');
+    }
+    isRosterLocked = false;
+    state.isLocked = false;
+    saveState();
+    toast('🔓 Roster unlocked for all team members.');
+  } else {
+    isRosterLocked = true;
+    state.isLocked = true;
+    saveState();
+    toast('🔒 Roster locked for all team members.');
+  }
+  closeModal('lockModal');
+  updateLockUI();
+  render();
+}
+
+function initUI() {
+  const sel = document.getElementById('monthSelect');
+  MONTHS.forEach((name, idx) => {
+    const val = `2027-${String(idx + 1).padStart(2, '0')}`;
+    const opt = document.createElement('option');
+    opt.value = val;
+    opt.textContent = `${name} 2027`;
+    sel.appendChild(opt);
+  });
+  sel.value = currentMonth;
+  sel.onchange = () => {
+    currentMonth = sel.value;
+    const maxD = daysInMonth(currentMonth);
+    if (selectedDay > maxD) selectedDay = maxD;
+    render();
+  };
+
+  document.getElementById('daySelect').onchange = (e) => {
+    selectedDay = Number(e.target.value);
+    render();
+  };
+
+  const paintBar = document.getElementById('paintBar');
+  CODES.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = `code-btn ${c.code} ${c.code === activeBrush ? 'active' : ''}`;
+    btn.textContent = c.code;
+    btn.title = c.label;
+    btn.onclick = () => {
+      activeBrush = c.code;
+      document.querySelectorAll('.code-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    };
+    paintBar.appendChild(btn);
+  });
+
+  const legend = document.getElementById('legendGrid');
+  CODES.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'legend-item';
+    div.innerHTML = `<span class="badge ${c.code}">${c.code}</span><span>${c.label}</span>`;
+    legend.appendChild(div);
+  });
+
+  updateLockUI();
+  render();
+  connectFirestore();
+}
+
+function render() {
+  ensureMonth(currentMonth);
+  const [y, m] = currentMonth.split('-').map(Number);
+  const total = daysInMonth(currentMonth);
+  const table = document.getElementById('rosterTable');
+  table.innerHTML = '';
+
+  const thead = document.createElement('thead');
+  const trHead = document.createElement('tr');
+  trHead.innerHTML = '<th class="member-col">Team Member</th>';
+  for (let d = 1; d <= total; d++) {
+    const dow = new Date(y, m - 1, d).getDay();
+    const isWknd = (dow === 0 || dow === 6);
+    const th = document.createElement('th');
+    const thIso = `${currentMonth}-${String(d).padStart(2, '0')}`;
+    const thBo = getBlackoutForDate(thIso);
+    th.className = 'day-header' + (isWknd ? ' weekend' : '') + (d === selectedDay ? ' selected-day' : '') + (thBo ? ' blackout-day' : '');
+    th.title = thBo
+      ? `Blackout Date${thBo.reason ? ': ' + thBo.reason : ''} (no leave filing) — Click to highlight`
+      : 'Click to highlight who is on shift & on call';
+    th.innerHTML = `${d}<br><span style="font-size:9px;font-weight:400;">${DAYS[dow]}</span>`;
+    th.onclick = () => {
+      selectedDay = d;
+      render();
+    };
+    trHead.appendChild(th);
+  }
+  thead.appendChild(trHead);
+  table.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  state.members.forEach(name => {
+    const tr = document.createElement('tr');
+    const tdName = document.createElement('td');
+    tdName.className = 'member-col';
+    tdName.innerHTML = `${esc(name)} <button class="del-btn" title="Remove member" onclick="removeMember('${name.replace(/'/g, "\'")}')">✕</button>`;
+    tr.appendChild(tdName);
+
+    const shifts = state.roster[currentMonth][name];
+    for (let d = 0; d < total; d++) {
+      const code = shifts[d];
+      const td = document.createElement('td');
+      td.className = `cell ${code}` + ((d + 1) === selectedDay ? ' selected-col' : '');
+      td.textContent = code;
+      const dayNum = d + 1;
+      const cKey = getCommentKey(currentMonth, name, dayNum);
+      const existingComment = (state.comments && state.comments[cKey]) ? String(state.comments[cKey]).trim() : '';
+      if (existingComment) {
+        td.classList.add('has-comment');
+        td.title = `${code || 'Empty'} — Comment: ${existingComment}`;
+      }
+      const isoDate = `${currentMonth}-${String(dayNum).padStart(2, '0')}`;
+      const bo = getBlackoutForDate(isoDate);
+      if (bo) {
+        td.classList.add('blackout-cell');
+        const boTitle = `Blackout Date${bo.reason ? ': ' + bo.reason : ''} (no leave filing)`;
+        td.title = existingComment ? `${boTitle} | Comment: ${existingComment}` : boTitle;
+      }
+      td.onclick = () => {
+        if (isRosterLocked) {
+          openCommentModal(currentMonth, name, dayNum, code);
+          return;
+        }
+        if (bo && LEAVE_CODES.has(activeBrush)) {
+          toast(`🚫 ${isoDate} is a blackout date — cannot file ${activeBrush} leave.`);
+          return;
+        }
+        state.roster[currentMonth][name][d] = activeBrush;
+        saveState();
+        render();
+      };
+      td.oncontextmenu = (e) => {
+        e.preventDefault();
+        openCommentModal(currentMonth, name, dayNum, code);
+      };
+      tr.appendChild(td);
+    }
+    tbody.appendChild(tr);
+  });
+  table.appendChild(tbody);
+
+  renderDaySelect(total, y, m);
+  renderHighlight(y, m);
+  renderSummary();
+}
+
+function renderDaySelect(total, y, m) {
+  const daySel = document.getElementById('daySelect');
+  daySel.innerHTML = '';
+  for (let d = 1; d <= total; d++) {
+    const dow = new Date(y, m - 1, d).getDay();
+    const opt = document.createElement('option');
+    opt.value = d;
+    opt.textContent = `${MONTHS[m - 1].slice(0, 3)} ${d} (${DAYS[dow]})`;
+    if (d === selectedDay) opt.selected = true;
+    daySel.appendChild(opt);
+  }
+}
+
+function renderHighlight(y, m) {
+  const groups = document.getElementById('highlightGroups');
+  const idx = selectedDay - 1;
+  const onShiftCodes = ['DS', 'MS', 'WFH', 'TR'];
+  const onShift = [];
+  const onCall = [];
+
+  state.members.forEach(name => {
+    const code = state.roster[currentMonth][name][idx];
+    if (onShiftCodes.includes(code)) {
+      onShift.push({ name, code });
+    }
+    if (code === 'OC') {
+      onCall.push({ name, code });
+    }
+  });
+
+  const shiftHtml = onShift.length
+    ? onShift.map(p => `<span class="hl-pill shift">${esc(p.name)} <small>(${p.code})</small></span>`).join('')
+    : '<span class="hl-empty">None scheduled</span>';
+
+  const callHtml = onCall.length
+    ? onCall.map(p => `<span class="hl-pill call">${esc(p.name)}</span>`).join('')
+    : '<span class="hl-empty">None scheduled</span>';
+
+  groups.innerHTML = `
+    <div class="hl-group">
+      <span class="hl-title on-shift">On Shift (${onShift.length}):</span>
+      ${shiftHtml}
+    </div>
+    <div class="hl-group">
+      <span class="hl-title on-call">On Call (${onCall.length}):</span>
+      ${callHtml}
+    </div>
+  `;
+}
+
+function renderSummary() {
+  const sumTable = document.getElementById('summaryTable');
+  const cols = ['DS', 'MS', 'OC', 'OD', 'PH', 'AL', 'SL', 'WFH'];
+  let html = '<thead><tr><th class="member-col">Member</th>' + cols.map(c => `<th>${c}</th>`).join('') + '</tr></thead><tbody>';
+  state.members.forEach(name => {
+    const shifts = state.roster[currentMonth][name];
+    const counts = {};
+    shifts.forEach(s => counts[s] = (counts[s] || 0) + 1);
+    html += `<tr><td class="member-col">${esc(name)}</td>` + cols.map(c => `<td>${counts[c] || 0}</td>`).join('') + '</tr>';
+  });
+  html += '</tbody>';
+  sumTable.innerHTML = html;
+}
+
+function addMember() {
+  if (!requireUnlocked()) return;
+  const inp = document.getElementById('newMember');
+  const name = inp.value.trim();
+  if (!name || state.members.includes(name)) return;
+  state.members.push(name);
+  inp.value = '';
+  saveState();
+  render();
+  toast(`Added member ${name}`);
+}
+
+function removeMember(name) {
+  if (!requireUnlocked()) return;
+  if (state.members.length <= 1) {
+    alert('You must keep at least one team member.');
+    return;
+  }
+  if (!confirm(`Remove ${name} from the roster?`)) return;
+  state.members = state.members.filter(m => m !== name);
+  saveState();
+  render();
+  toast(`Removed member ${name}`);
+}
+
+function resetData() {
+  if (!requireUnlocked()) return;
+  if (!confirm('Reset all changes back to the original Excel data?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = {
+    members: ['Carmie', 'Rielmart', 'Cris', 'Charm', 'Ken', 'Andrew'],
+    roster: JSON.parse(JSON.stringify(INITIAL_DATA)),
+    isLocked: isRosterLocked,
+    managerPin: getManagerPin()
+  };
+  saveState();
+  render();
+  toast('Reset to original Excel data');
+}
+
+function mapSheetNameToMonth(name) {
+  const s = String(name || '').trim().toLowerCase();
+  if (/^2027-(0[1-9]|1[0-2])$/.test(s)) return s;
+  for (let i = 0; i < MONTHS.length; i++) {
+    const full = MONTHS[i].toLowerCase();
+    const abbr = full.slice(0, 3);
+    if (s === full || s === abbr || s.startsWith(abbr + ' ') || s.startsWith(full + ' ') || s.startsWith(abbr + '-') || s.startsWith(full + '-')) {
+      return `2027-${String(i + 1).padStart(2, '0')}`;
+    }
+  }
+  return null;
+}
+
+function applyImportedRows(targetMonth, rows) {
+  if (!Array.isArray(rows) || rows.length < 2) return 0;
+  const validCodes = new Set(CODES.map(c => c.code));
+  const totalDays = daysInMonth(targetMonth);
+  if (!state.roster[targetMonth]) state.roster[targetMonth] = {};
+
+  // Find header row containing day numbers (1, 2, 3...)
+  let headerIdx = -1;
+  for (let r = 0; r < Math.min(rows.length, 10); r++) {
+    const row = rows[r] || [];
+    const nums = row.filter(cell => {
+      const v = String(cell ?? '').trim();
+      return v === '1' || v === '2' || v === '3';
+    });
+    if (nums.length >= 2) { headerIdx = r; break; }
+  }
+  if (headerIdx === -1) headerIdx = 0;
+
+  const headerRow = rows[headerIdx] || [];
+  let nameCol = 0;
+  const dayColMap = {};
+  for (let c = 0; c < headerRow.length; c++) {
+    const v = String(headerRow[c] ?? '').trim();
+    if (/^(team\s*member|member|name|employee)$/i.test(v)) {
+      nameCol = c;
+    } else if (/^\d+$/.test(v)) {
+      const d = Number(v);
+      if (d >= 1 && d <= totalDays) dayColMap[d] = c;
+    }
+  }
+
+  let updatedMembers = 0;
+  for (let r = headerIdx + 1; r < rows.length; r++) {
+    const row = rows[r] || [];
+    const rawName = String(row[nameCol] ?? '').trim();
+    if (!rawName || /^(total|summary|legend|date|day)$/i.test(rawName)) continue;
+
+    if (!state.members.includes(rawName)) state.members.push(rawName);
+    const existing = state.roster[targetMonth][rawName] || Array(totalDays).fill('DS');
+    const nextShifts = existing.slice(0, totalDays);
+    while (nextShifts.length < totalDays) nextShifts.push('DS');
+
+    let hasAnyShift = false;
+    for (let d = 1; d <= totalDays; d++) {
+      const col = dayColMap[d] !== undefined ? dayColMap[d] : (nameCol + d);
+      if (col < row.length) {
+        const val = String(row[col] ?? '').trim().toUpperCase();
+        if (val) {
+          nextShifts[d - 1] = validCodes.has(val) ? val : val;
+          hasAnyShift = true;
+        }
+      }
+    }
+    if (hasAnyShift) {
+      state.roster[targetMonth][rawName] = nextShifts;
+      updatedMembers++;
+    }
+  }
+  return updatedMembers;
+}
+
+function importExcel(e) {
+  if (!requireUnlocked()) { e.target.value = ''; return; }
+  const file = e.target.files[0];
+  if (!file) return;
+  const isCSV = /\.csv$/i.test(file.name);
+  const reader = new FileReader();
+
+  reader.onload = (ev) => {
+    try {
+      let importedSheets = 0;
+      let totalUpdates = 0;
+
+      if (typeof XLSX !== 'undefined') {
+        const data = new Uint8Array(ev.target.result);
+        const wb = XLSX.read(data, { type: 'array' });
+        wb.SheetNames.forEach((sName) => {
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[sName], { header: 1, defval: '' });
+          const targetMonth = wb.SheetNames.length === 1 ? currentMonth : (mapSheetNameToMonth(sName) || null);
+          if (!targetMonth) return;
+          const cnt = applyImportedRows(targetMonth, rows);
+          if (cnt > 0) {
+            importedSheets++;
+            totalUpdates += cnt;
+          }
+        });
+      } else if (isCSV) {
+        const text = new TextDecoder('utf-8').decode(ev.target.result);
+        const rows = text.split(/\r?\n/).map(line => line.split(',').map(c => c.replace(/^"|"$/g, '').trim()));
+        totalUpdates = applyImportedRows(currentMonth, rows);
+        if (totalUpdates > 0) importedSheets = 1;
+      } else {
+        alert('Excel library (SheetJS) could not load. Please check your internet connection or save the sheet as CSV and import that instead.');
+        return;
+      }
+
+      if (totalUpdates > 0) {
+        if (!state.roster[currentMonth] || Object.keys(state.roster[currentMonth]).length === 0) {
+          const firstMonth = Object.keys(state.roster).sort()[0];
+          if (firstMonth) {
+            currentMonth = firstMonth;
+            document.getElementById('monthSelect').value = currentMonth;
+          }
+        }
+        saveState();
+        render();
+        toast(`Imported ${totalUpdates} member row(s) from ${importedSheets} sheet(s).`);
+      } else {
+        alert('No valid roster rows found. Make sure your Excel sheet has a "Team Member" column and day numbers (1, 2, 3...) across the top.');
+      }
+    } catch (err) {
+      alert('Failed to read Excel file: ' + err.message);
+    }
+  };
+
+  reader.readAsArrayBuffer(file);
+  e.target.value = '';
+}
+
+function getMonthWeeks(ym) {
+  const total = daysInMonth(ym);
+  const [y, m] = ym.split('-').map(Number);
+  const weeks = [];
+  let start = 1;
+  while (start <= total) {
+    const end = Math.min(start + 6, total);
+    const dowStart = DAYS[new Date(y, m - 1, start).getDay()];
+    const dowEnd = DAYS[new Date(y, m - 1, end).getDay()];
+    weeks.push({
+      label: `Week ${weeks.length + 1}: Days ${start}–${end} (${dowStart}–${dowEnd})`,
+      start,
+      end
+    });
+    start = end + 1;
+  }
+  return weeks;
+}
+
+function openExportModal() {
+  const [y, m] = currentMonth.split('-').map(Number);
+  const total = daysInMonth(currentMonth);
+  document.getElementById('exportMonthLabel').textContent = `${MONTHS[m - 1]} ${y}`;
+
+  const optionsHtml = Array.from({ length: total }, (_, i) => {
+    const d = i + 1;
+    const dow = DAYS[new Date(y, m - 1, d).getDay()];
+    return `<option value="${d}">${d} (${dow})</option>`;
+  }).join('');
+
+  const startSel = document.getElementById('exportStartDay');
+  const endSel = document.getElementById('exportEndDay');
+  startSel.innerHTML = optionsHtml;
+  endSel.innerHTML = optionsHtml;
+  startSel.value = '1';
+  endSel.value = String(Math.min(7, total));
+
+  document.querySelector('input[name="exportMode"][value="month"]').checked = true;
+  toggleExportModeUI();
+  openModal('exportModal');
+}
+
+function toggleExportModeUI() {
+  const mode = document.querySelector('input[name="exportMode"]:checked').value;
+  const isRange = (mode === 'week_ph_od');
+  document.getElementById('exportStartDay').disabled = !isRange;
+  document.getElementById('exportEndDay').disabled = !isRange;
+}
+
+function downloadCsvFile(csv, filename) {
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function runSelectedExport() {
+  const mode = document.querySelector('input[name="exportMode"]:checked').value;
+  if (mode === 'month') {
+    const total = daysInMonth(currentMonth);
+    const header = ['Team Member', ...Array.from({length: total}, (_, i) => i + 1)].join(',');
+    const rows = state.members.map(name => [name, ...state.roster[currentMonth][name]].join(','));
+    const csv = [header, ...rows].join('\n');
+    downloadCsvFile(csv, `Team_Roster_${currentMonth}_All.csv`);
+    toast(`Exported full month (${currentMonth}) with all statuses.`);
+  } else {
+    const start = Number(document.getElementById('exportStartDay').value);
+    const end = Number(document.getElementById('exportEndDay').value);
+    if (start > end) {
+      alert('Start Day cannot be later than End Day.');
+      return;
+    }
+    const [y, m] = currentMonth.split('-').map(Number);
+    const header = ['Team Member', ...Array.from({length: end - start + 1}, (_, i) => start + i)].join(',');
+    const rows = state.members.map(name => {
+      const slice = state.roster[currentMonth][name].slice(start - 1, end).map((code, idx) => {
+        const dayNum = start + idx;
+        const dow = new Date(y, m - 1, dayNum).getDay();
+        const isWeekday = (dow >= 1 && dow <= 5);
+        if (code === 'OC') return isWeekday ? '9.6H_0800' : 'RDO';
+        if (code === 'OD') return 'RDO';
+        if (code === 'PH') return 'PH';
+        return '9.6H_0800';
+      });
+      return [name, ...slice].join(',');
+    });
+    const csv = [header, ...rows].join('\n');
+    downloadCsvFile(csv, `Team_Roster_${currentMonth}_Days${start}-${end}_PH_OD.csv`);
+    toast(`Exported Days ${start}–${end} (Sat–Sun OC/OD→RDO, PH→PH, others→9.6H_0800).`);
+  }
+  closeModal('exportModal');
+}
+
+// Modals
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// Firebase Firestore Sync
+function loadFs() {
+  try {
+    const raw = localStorage.getItem(FS_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return DEFAULT_FS;
+}
+
+function openSyncModal() {
+  const cfg = loadFs();
+  document.getElementById('fsCol').value = cfg.collection;
+  document.getElementById('fsDoc').value = cfg.docId;
+  document.getElementById('fsCfg').value = JSON.stringify(cfg.config, null, 2);
+  document.getElementById('fsEnabled').checked = !!cfg.enabled;
+  openModal('syncModal');
+}
+
+function saveSyncSettings() {
+  try {
+    const cfg = {
+      enabled: document.getElementById('fsEnabled').checked,
+      collection: document.getElementById('fsCol').value.trim(),
+      docId: document.getElementById('fsDoc').value.trim(),
+      config: JSON.parse(document.getElementById('fsCfg').value)
+    };
+    localStorage.setItem(FS_KEY, JSON.stringify(cfg));
+    closeModal('syncModal');
+    connectFirestore();
+  } catch (e) {
+    alert('Invalid JSON config: ' + e.message);
+  }
+}
+
+function connectFirestore() {
+  if (fsUnsub) { fsUnsub(); fsUnsub = null; }
+  const cfg = loadFs();
+  if (!cfg.enabled) {
+    setBanner('local', 'Local Mode — Cloud sync disabled.');
+    return;
+  }
+  if (typeof firebase === 'undefined' || !firebase.firestore) {
+    setBanner('error', 'Firebase SDK blocked or offline — running in local mode.');
+    return;
+  }
+  setBanner('syncing', 'Connecting to Firestore...');
+  try {
+    const appName = 'roster_clean_' + cfg.config.projectId;
+    const app = firebase.apps.find(a => a.name === appName) || firebase.initializeApp(cfg.config, appName);
+    fsDb = app.firestore();
+    fsUnsub = fsDb.collection(cfg.collection).doc(cfg.docId).onSnapshot(
+      (snap) => {
+        const now = new Date().toLocaleTimeString();
+        if (!snap.exists) {
+          setBanner('live', `Live: <strong>${esc(cfg.docId)}</strong> (empty — click ⬆ Push to initialize)`, now);
+          return;
+        }
+        const data = snap.data() || {};
+        if (data.state && Array.isArray(data.state.members) && data.state.roster) {
+          const incoming = JSON.stringify(data.state);
+          if (incoming !== JSON.stringify(state)) {
+            isApplyingRemote = true;
+            state = data.state;
+            isRosterLocked = (typeof state.isLocked === 'boolean') ? state.isLocked : true;
+            localStorage.setItem(STORAGE_KEY, incoming);
+            updateLockUI();
+            render();
+            isApplyingRemote = false;
+            toast('☁️ Live update received');
+          }
+        }
+        setBanner('live', `Live: <strong>${esc(cfg.collection)}/${esc(cfg.docId)}</strong>`, now);
+      },
+      (err) => {
+        console.error('Firestore listener error:', err);
+        setBanner('error', `Sync error: ${esc(err.message || err.code)}`);
+      }
+    );
+  } catch (err) {
+    console.error(err);
+    setBanner('error', `Init failed: ${esc(err.message)}`);
+  }
+}
+
+function schedulePush() {
+  const cfg = loadFs();
+  if (!cfg.enabled || !fsDb) return;
+  if (pushTimer) clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => forcePushCloud(true), 400);
+}
+
+async function forcePushCloud(silent = false) {
+  const cfg = loadFs();
+  if (!cfg.enabled || !fsDb) return !silent && toast('Enable Cloud Sync first.');
+  setBanner('syncing', 'Saving to Firestore...');
+  try {
+    await fsDb.collection(cfg.collection).doc(cfg.docId).set({
+      state,
+      updatedAt: new Date().toISOString()
+    });
+    setBanner('live', `Live: <strong>${esc(cfg.collection)}/${esc(cfg.docId)}</strong>`, new Date().toLocaleTimeString());
+    if (!silent) toast('⬆ Pushed to Firestore.');
+  } catch (err) {
+    setBanner('error', `Push failed: ${esc(err.message)}`);
+    if (!silent) alert('Push failed: ' + err.message);
+  }
+}
+
+async function forcePullCloud() {
+  const cfg = loadFs();
+  if (!cfg.enabled || !fsDb) return toast('Enable Cloud Sync first.');
+  setBanner('syncing', 'Pulling from Firestore...');
+  try {
+    const snap = await fsDb.collection(cfg.collection).doc(cfg.docId).get();
+    if (snap.exists && snap.data().state) {
+      isApplyingRemote = true;
+      state = snap.data().state;
+      isRosterLocked = (typeof state.isLocked === 'boolean') ? state.isLocked : true;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateLockUI();
+      render();
+      isApplyingRemote = false;
+      toast('⬇ Pulled latest from Firestore.');
+    }
+    setBanner('live', `Live: <strong>${esc(cfg.collection)}/${esc(cfg.docId)}</strong>`, new Date().toLocaleTimeString());
+  } catch (err) {
+    setBanner('error', `Pull failed: ${esc(err.message)}`);
+  }
+}
+
+initUI();
+</script>
+</body>
+</html>
