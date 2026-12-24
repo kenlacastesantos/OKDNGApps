@@ -1,0 +1,1982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Server Uptime Monitor · Okada Manila</title>
+<style>
+  :root {
+    --bg: #f6f3ec;
+    --surface: #ffffff;
+    --border: #e5dcc8;
+    --text: #1c1824;
+    --muted: #5d556b;
+    --plum: #4b1235;
+    --plum-deep: #24081b;
+    --magenta: #a8245c;
+    --gold: #d4af37;
+    --gold-bright: #f3d27a;
+    --ok: #0f766e;
+    --ok-bg: #ccfbf1;
+    --warn: #b45309;
+    --warn-bg: #fef3c7;
+    --err: #b91c1c;
+    --err-bg: #fee2e2;
+    --info: #1d4ed8;
+    --info-bg: #dbeafe;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  .gold-ribbon {
+    height: 4px;
+    background: linear-gradient(90deg, var(--plum-deep), var(--magenta), var(--gold-bright), var(--gold), var(--magenta), var(--plum-deep));
+  }
+  header {
+    background: linear-gradient(125deg, var(--plum-deep) 0%, var(--plum) 55%, #691b4a 100%);
+    color: #fff;
+    padding: 16px 26px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: 0 4px 18px rgba(36, 8, 27, 0.22);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-badge {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    background: linear-gradient(145deg, var(--gold-bright), var(--gold) 60%, #9c7417);
+    color: var(--plum-deep);
+    display: grid;
+    place-items: center;
+    font-weight: 900;
+    font-size: 15px;
+  }
+  .brand h1 { font-size: 18px; font-weight: 700; line-height: 1.2; }
+  .brand p { font-size: 12px; color: var(--gold-bright); }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .sync-pill {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(243,210,122,0.45);
+    color: #fff8e4;
+  }
+  .back-link {
+    color: var(--gold-bright);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .back-link:hover { text-decoration: underline; }
+
+  main {
+    flex: 1;
+    width: 100%;
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 22px 20px 44px;
+    display: grid;
+    gap: 18px;
+  }
+
+  /* KPI Cards */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 14px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 18px;
+    box-shadow: 0 4px 14px rgba(36, 8, 27, 0.05);
+    border-top: 4px solid var(--plum);
+  }
+  .kpi.kpi-err { border-top-color: var(--err); }
+  .kpi.kpi-warn { border-top-color: var(--warn); }
+  .kpi.kpi-ok { border-top-color: var(--ok); }
+  .kpi.kpi-gold { border-top-color: var(--gold); }
+  .kpi-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .kpi-val {
+    font-size: 28px;
+    font-weight: 800;
+    color: var(--plum-deep);
+    line-height: 1.1;
+  }
+  .kpi-sub {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Panel / Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    box-shadow: 0 6px 20px rgba(36, 8, 27, 0.05);
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .toolbar-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  input, select, button, textarea {
+    font-family: inherit;
+    font-size: 13px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    padding: 8px 11px;
+    color: var(--text);
+    background: #fff;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--magenta);
+    box-shadow: 0 0 0 2px rgba(168, 36, 92, 0.14);
+  }
+  button {
+    cursor: pointer;
+    font-weight: 700;
+    background: var(--plum);
+    color: #fff;
+    border-color: var(--plum);
+    transition: opacity 0.15s ease, transform 0.1s ease;
+  }
+  button:hover { opacity: 0.92; }
+  button:active { transform: scale(0.98); }
+  button.secondary {
+    background: #faf6ec;
+    color: var(--plum-deep);
+    border-color: var(--gold);
+  }
+  button.ok-btn {
+    background: var(--ok);
+    border-color: var(--ok);
+    color: #fff;
+  }
+  button.danger {
+    background: var(--err);
+    border-color: var(--err);
+    color: #fff;
+  }
+  button.sm {
+    padding: 5px 9px;
+    font-size: 11.5px;
+    border-radius: 7px;
+  }
+
+  /* Table */
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.8px;
+    min-width: 980px;
+  }
+  th, td {
+    padding: 10px 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: middle;
+  }
+  th {
+    background: #faf6ec;
+    color: var(--plum-deep);
+    font-weight: 800;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    position: sticky;
+    top: 0;
+    white-space: nowrap;
+  }
+  tbody tr:hover { background: #fdfbf6; }
+  .sys-badge {
+    display: inline-block;
+    font-weight: 800;
+    font-size: 11.5px;
+    color: var(--plum);
+    background: #faf6ec;
+    border: 1px solid rgba(212, 175, 55, 0.5);
+    padding: 3px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+  }
+  .badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .b-ok { background: var(--ok-bg); color: var(--ok); }
+  .b-warn { background: var(--warn-bg); color: var(--warn); }
+  .b-err { background: var(--err-bg); color: var(--err); }
+  .b-info { background: var(--info-bg); color: var(--info); }
+  .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
+  .muted { color: var(--muted); font-size: 11.5px; }
+  .actions-cell { white-space: nowrap; display: flex; gap: 5px; }
+  .sys-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #faf6ec;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 12px;
+    margin-bottom: 12px;
+  }
+  .sys-info { font-size: 12.5px; color: var(--plum-deep); font-weight: 600; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(28, 12, 22, 0.55);
+    display: none;
+    place-items: center;
+    padding: 16px;
+    z-index: 100;
+  }
+  .modal-backdrop.open { display: grid; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 5px solid var(--gold);
+    border-radius: 14px;
+    width: 100%;
+    max-width: 580px;
+    padding: 22px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  }
+  .modal h3 {
+    color: var(--plum-deep);
+    font-size: 18px;
+    margin-bottom: 14px;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .form-grid .full { grid-column: 1 / -1; }
+  .field { display: flex; flex-direction: column; gap: 4px; }
+  .field label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--plum);
+  }
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 18px;
+  }
+
+  footer {
+    text-align: center;
+    padding: 16px;
+    font-size: 12px;
+    color: var(--muted);
+    border-top: 1px solid var(--border);
+    background: #fffdf8;
+  }
+  @media (max-width: 640px) {
+    .form-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="gold-ribbon"></div>
+
+<header>
+  <div class="brand">
+    <div class="brand-badge">OM</div>
+    <div>
+      <h1>Server Uptime Monitor</h1>
+      <p>Okada Manila · Non-Gaming Application Support (2026–2027)</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="sync-pill" id="syncStatus">Initializing...</span>
+    <a class="back-link" href="../">← Back to Portal</a>
+  </div>
+</header>
+
+<main>
+  <!-- KPI Summary -->
+  <section class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Total Servers</div>
+      <div class="kpi-val" id="kpiTotal">0</div>
+      <div class="kpi-sub" id="kpiSystems">0 systems tracked</div>
+    </div>
+    <div class="kpi kpi-err">
+      <div class="kpi-label">Critical Uptime (&ge;120d)</div>
+      <div class="kpi-val" id="kpiCritical">0</div>
+      <div class="kpi-sub">Needs restart review</div>
+    </div>
+    <div class="kpi kpi-warn">
+      <div class="kpi-label">High Uptime (60–119d)</div>
+      <div class="kpi-val" id="kpiHigh">0</div>
+      <div class="kpi-sub">Monitor closely</div>
+    </div>
+    <div class="kpi kpi-ok">
+      <div class="kpi-label">Healthy (&lt;60d)</div>
+      <div class="kpi-val" id="kpiHealthy">0</div>
+      <div class="kpi-sub">Within target window</div>
+    </div>
+    <div class="kpi kpi-gold">
+      <div class="kpi-label">Scheduled / Remarked</div>
+      <div class="kpi-val" id="kpiScheduled">0</div>
+      <div class="kpi-sub">Has next reboot or remark</div>
+    </div>
+  </section>
+
+  <!-- Main Table Card -->
+  <section class="card">
+    <div class="toolbar">
+      <div class="toolbar-group">
+        <input id="searchInput" placeholder="Search hostname, IP, type, remarks..." style="width:260px">
+        <select id="systemFilter">
+          <option value="">All Systems</option>
+        </select>
+        <select id="uptimeFilter">
+          <option value="">All Uptime Levels</option>
+          <option value="critical">Critical (&ge; 120 days)</option>
+          <option value="high">High (60–119 days)</option>
+          <option value="healthy">Healthy (&lt; 60 days)</option>
+          <option value="scheduled">Has Next Reboot / Remark</option>
+        </select>
+      </div>
+      <div class="toolbar-group">
+        <button id="addServerBtn" type="button">+ Add Server</button>
+        <button id="seedBtn" type="button" class="secondary" title="Upload the 62 Excel servers into Firestore">Seed 62 Servers to Firestore</button>
+        <button id="exportCsvBtn" type="button" class="secondary">Export CSV</button>
+      </div>
+    </div>
+
+    <div class="sys-filter-row" id="systemActionBar">
+      <div class="sys-info" id="systemActionSummary">Select a system filter to bulk-set Last Reboot Date per application, or click below.</div>
+      <button id="bulkSystemRebootBtn" type="button" class="secondary sm">Set Last Reboot by System</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>System</th>
+            <th>Server Type</th>
+            <th>Hostname</th>
+            <th>IP Address</th>
+            <th>Downtime</th>
+            <th>Uptime</th>
+            <th>Last Reboot</th>
+            <th>Next Scheduled</th>
+            <th>Status / Remarks</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="serverBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<!-- Add / Edit Modal -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <h3 id="modalTitle">Add Server</h3>
+    <form id="serverForm">
+      <input type="hidden" id="fId">
+      <div class="form-grid">
+        <div class="field">
+          <label for="fSystem">System *</label>
+          <input id="fSystem" required placeholder="e.g. Opera Cloud">
+        </div>
+        <div class="field">
+          <label for="fType">Server Type / Role *</label>
+          <input id="fType" required placeholder="e.g. Application Server">
+        </div>
+        <div class="field">
+          <label for="fHostname">Hostname *</label>
+          <input id="fHostname" required placeholder="e.g. OMOCPBARDZ5001V">
+        </div>
+        <div class="field">
+          <label for="fIp">IP Address *</label>
+          <input id="fIp" required placeholder="e.g. 10.253.235.57">
+        </div>
+        <div class="field">
+          <label for="fIpAlt">Secondary / NAT IP (Optional)</label>
+          <input id="fIpAlt" placeholder="e.g. 10.36.127.105">
+        </div>
+        <div class="field">
+          <label for="fDowntime">Required Downtime</label>
+          <input id="fDowntime" placeholder="e.g. 1 hour">
+        </div>
+        <div class="field">
+          <label for="fUptimeDays">Uptime (Days) <span style="font-weight:400;color:var(--muted);">(auto from Last Reboot)</span></label>
+          <input id="fUptimeDays" type="number" min="0" value="0">
+        </div>
+        <div class="field">
+          <label for="fLastReboot">Last Reboot Date</label>
+          <input id="fLastReboot" type="date">
+        </div>
+        <div class="field">
+          <label for="fNextScheduled">Next Scheduled Reboot</label>
+          <input id="fNextScheduled" placeholder="e.g. 2026-12-30 06:00 AM">
+        </div>
+        <div class="field">
+          <label for="fStatus">Status</label>
+          <select id="fStatus">
+            <option value="Up">Up</option>
+            <option value="Restart Scheduled">Restart Scheduled</option>
+            <option value="Completed">Completed</option>
+            <option value="Down / Issue">Down / Issue</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label for="fRemarks">Remarks</label>
+          <textarea id="fRemarks" rows="2" placeholder="Patch date, ticket #, dependencies..."></textarea>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="secondary" id="cancelModalBtn">Cancel</button>
+        <button type="submit">Save Server</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Bulk System Reboot Modal -->
+<div class="modal-backdrop" id="sysRebootBackdrop">
+  <div class="modal">
+    <h3>Set Last Reboot Date by Application</h3>
+    <form id="sysRebootForm">
+      <div class="form-grid">
+        <div class="field full">
+          <label for="fBulkSystem">Application / System *</label>
+          <select id="fBulkSystem" required></select>
+        </div>
+        <div class="field">
+          <label for="fBulkRebootDate">New Last Reboot Date *</label>
+          <input id="fBulkRebootDate" type="date" required>
+        </div>
+        <div class="field">
+          <label for="fBulkUptimePreview">Calculated Uptime (Days)</label>
+          <input id="fBulkUptimePreview" type="number" readonly value="0">
+        </div>
+        <div class="field">
+          <label for="fBulkStatus">Status Update</label>
+          <select id="fBulkStatus">
+            <option value="Completed">Completed</option>
+            <option value="Up">Up</option>
+            <option value="Restart Scheduled">Restart Scheduled</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="fBulkRemarkMode">Remarks Handling</label>
+          <select id="fBulkRemarkMode">
+            <option value="keep">Keep existing remarks</option>
+            <option value="append">Append reboot note</option>
+            <option value="replace">Replace remarks with reboot note</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label for="fBulkNote">Optional Note / Ticket #</label>
+          <input id="fBulkNote" placeholder="e.g. CHG0042689 · Patch & restart">
+        </div>
+      </div>
+      <div class="muted" id="fBulkAffectedCount" style="margin-top:10px;"></div>
+      <div class="modal-actions">
+        <button type="button" class="secondary" id="cancelSysRebootBtn">Cancel</button>
+        <button type="submit" class="ok-btn">Apply to Application</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<footer>
+  <strong>Okada Manila</strong> · IT Application Support (Non-Gaming) · Server Uptime Monitor
+</footer>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc, writeBatch, serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // =========================================================================
+  // REPLACE WITH YOUR PORTAL'S FIREBASE CONFIG TO ENABLE LIVE FIRESTORE SYNC
+  // =========================================================================
+  const firebaseConfig = {
+    apiKey: "AIzaSyC8NdyXEpnOTWT75jh0WbsAVKqpnDlQg6I",
+    authDomain: "okada-resource-planner.firebaseapp.com",
+    projectId: "okada-resource-planner",
+    storageBucket: "okada-resource-planner.firebasestorage.app",
+    messagingSenderId: "517316550634",
+    appId: "1:517316550634:web:bee01a5a70f1216c385c93"
+  };
+
+  const COLLECTION_NAME = "server_uptime_nongaming";
+  const LOCAL_KEY = "okada_server_uptime_v1";
+
+  // Pre-loaded from: Server For Restart (Non-Gaming) 2026.xlsx (Sheet: 2026)
+  const SEED_SERVERS = [
+  {
+    "id": "srv_001",
+    "system": "Opera Cloud",
+    "type": "OMNL_BARTECH Interface",
+    "hostname": "OMOCPBARDZ5001V",
+    "ip": "10.253.235.57",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "151 days",
+    "uptimeDays": 151,
+    "lastReboot": "2024-07-30",
+    "nextScheduled": "",
+    "remarks": "Server Restart: November 23, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_002",
+    "system": "Opera Cloud",
+    "type": "OMNL_SALTO Interface",
+    "hostname": "OMOCPSALDZ5001V",
+    "ip": "10.253.235.38",
+    "ipAlt": "",
+    "downtime": "1 Hour",
+    "uptimeRaw": "151 days",
+    "uptimeDays": 151,
+    "lastReboot": "2025-01-20",
+    "nextScheduled": "",
+    "remarks": "Server Restart: November 23, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_003",
+    "system": "Opera Cloud",
+    "type": "OMNL_TAPENDIUM Interface",
+    "hostname": "OMOCPTAPDZ5002V",
+    "ip": "10.253.235.101",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "151 days",
+    "uptimeDays": 151,
+    "lastReboot": "2024-10-10",
+    "nextScheduled": "",
+    "remarks": "Server Restart: November 23, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_004",
+    "system": "Opera Cloud",
+    "type": "OMNL_IGS Interface",
+    "hostname": "OMOCPIGSDZ5001V",
+    "ip": "10.253.235.26",
+    "ipAlt": "",
+    "downtime": "1 Hour",
+    "uptimeRaw": "151 days",
+    "uptimeDays": 151,
+    "lastReboot": "2024-10-16",
+    "nextScheduled": "",
+    "remarks": "Server Restart: November 23, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_005",
+    "system": "Opera Cloud",
+    "type": "OMNL_SHIJI Interface",
+    "hostname": "OMOCPPOSDZ5001V",
+    "ip": "10.253.235.27",
+    "ipAlt": "",
+    "downtime": "1 Hour",
+    "uptimeRaw": "151 days",
+    "uptimeDays": 151,
+    "lastReboot": "2025-02-11",
+    "nextScheduled": "",
+    "remarks": "Server Restart: November 23, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_006",
+    "system": "Opera Cloud",
+    "type": "OMNL_ANTLABS Interface",
+    "hostname": "OMOCPANTDZ5001V",
+    "ip": "10.253.235.104",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "151 days",
+    "uptimeDays": 151,
+    "lastReboot": "2024-06-30",
+    "nextScheduled": "",
+    "remarks": "Server Restart: November 23, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_007",
+    "system": "Opera Cloud",
+    "type": "OMNL_INTEREL Interface",
+    "hostname": "OMOCPGRSDZ5001V",
+    "ip": "10.253.235.40",
+    "ipAlt": "",
+    "downtime": "1 Hour",
+    "uptimeRaw": "151 days",
+    "uptimeDays": 151,
+    "lastReboot": "2024-10-10",
+    "nextScheduled": "",
+    "remarks": "Server Restart: November 23, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_008",
+    "system": "Opera Cloud",
+    "type": "OMNL_FCS Interface",
+    "hostname": "OMOCPFCSDZ5001V",
+    "ip": "10.253.235.62",
+    "ipAlt": "10.36.127.105",
+    "downtime": "1 Hour",
+    "uptimeRaw": "151 days",
+    "uptimeDays": 151,
+    "lastReboot": "2025-03-24",
+    "nextScheduled": "",
+    "remarks": "Server Restart: November 23, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_009",
+    "system": "Opera Cloud",
+    "type": "OMNL_GESS Interface",
+    "hostname": "OMOCPGESDZ5001V",
+    "ip": "10.253.235.63",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "151 days",
+    "uptimeDays": 151,
+    "lastReboot": "2025-02-19",
+    "nextScheduled": "",
+    "remarks": "Server Restart: November 23, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_010",
+    "system": "Opera Cloud",
+    "type": "OMNL_VITEC Interface",
+    "hostname": "OMOCPVTCDZ5001V",
+    "ip": "10.253.235.64",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "151 days",
+    "uptimeDays": 151,
+    "lastReboot": "2024-11-20",
+    "nextScheduled": "",
+    "remarks": "Server Restart: November 23, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_011",
+    "system": "Redrock",
+    "type": "Web server",
+    "hostname": "OMREDWBSD05001V",
+    "ip": "10.36.171.40",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "23 days",
+    "uptimeDays": 23,
+    "lastReboot": "2024-11-14",
+    "nextScheduled": "",
+    "remarks": "Upcoming Patch and Server Restart: November 12, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_012",
+    "system": "Redrock",
+    "type": "Reporting Server",
+    "hostname": "OMREDRPSD05001V",
+    "ip": "10.36.171.43",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "23 days",
+    "uptimeDays": 23,
+    "lastReboot": "2024-11-14",
+    "nextScheduled": "",
+    "remarks": "Upcoming Patch and Server Restart: November 12, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_013",
+    "system": "Redrock",
+    "type": "Database  server",
+    "hostname": "OMREDDBSD05001V",
+    "ip": "10.36.171.50",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "23 days",
+    "uptimeDays": 23,
+    "lastReboot": "2024-11-14",
+    "nextScheduled": "",
+    "remarks": "Upcoming Patch and Server Restart: November 12, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_014",
+    "system": "POS",
+    "type": "Application Server",
+    "hostname": "OMPOSAPPD05022V",
+    "ip": "10.36.129.80",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "43 days",
+    "uptimeDays": 43,
+    "lastReboot": "2025-02-17",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_015",
+    "system": "POS",
+    "type": "Web Server",
+    "hostname": "OMPOSWBSD05022V",
+    "ip": "10.36.129.81",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "43 days",
+    "uptimeDays": 43,
+    "lastReboot": "2025-03-10",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_016",
+    "system": "POS",
+    "type": "Interface 452 server 1",
+    "hostname": "OMPOSIFCD05021V",
+    "ip": "10.36.129.63",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "43 days",
+    "uptimeDays": 43,
+    "lastReboot": "2025-02-17",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_017",
+    "system": "POS",
+    "type": "Interface 452 server 2",
+    "hostname": "OMPOSIFCD05022V",
+    "ip": "10.36.129.64",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "43 days",
+    "uptimeDays": 43,
+    "lastReboot": "2025-02-17",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_018",
+    "system": "POS",
+    "type": "DB Server",
+    "hostname": "OMPOSDBSD10022P",
+    "ip": "10.36.129.71",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "43 days",
+    "uptimeDays": 43,
+    "lastReboot": "2025-02-17",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_019",
+    "system": "POS",
+    "type": "DB Server",
+    "hostname": "OMPOSDBSD20022P",
+    "ip": "10.36.129.72",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "43 days",
+    "uptimeDays": 43,
+    "lastReboot": "2025-02-17",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_020",
+    "system": "POS",
+    "type": "Cluster DB",
+    "hostname": "OMPOSDBSD00023L",
+    "ip": "10.36.129.73",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "43 days",
+    "uptimeDays": 43,
+    "lastReboot": "2025-02-17",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_021",
+    "system": "Samsotech",
+    "type": "DB Server",
+    "hostname": "OMERGDBSD05001V",
+    "ip": "10.36.164.40",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "2 days",
+    "uptimeDays": 2,
+    "lastReboot": "2024-03-07",
+    "nextScheduled": "",
+    "remarks": "Sheduled Patch: December 2, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_022",
+    "system": "Samsotech",
+    "type": "App/Web Server",
+    "hostname": "OMERGAPPD05001V",
+    "ip": "10.36.164.41",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "2 days",
+    "uptimeDays": 2,
+    "lastReboot": "2025-01-23",
+    "nextScheduled": "",
+    "remarks": "Sheduled Patch: December 2, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_023",
+    "system": "Samsotech",
+    "type": "Opera Ereg OXI",
+    "hostname": "OMEREGIFSD05001V",
+    "ip": "10.36.164.42",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "2 days",
+    "uptimeDays": 2,
+    "lastReboot": "2024-10-16",
+    "nextScheduled": "",
+    "remarks": "Sheduled Patch: December 2, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_024",
+    "system": "WangPOS",
+    "type": "App/Web/DB Server",
+    "hostname": "OMWNGAPPD00001V",
+    "ip": "10.36.21.240",
+    "ipAlt": "",
+    "downtime": "30 minutes",
+    "uptimeRaw": "9 days",
+    "uptimeDays": 9,
+    "lastReboot": "2025-02-06",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_025",
+    "system": "Autovalet",
+    "type": "App/Web/DB Server",
+    "hostname": "OMATVAPPD05001V",
+    "ip": "10.36.131.30",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "18 days",
+    "uptimeDays": 18,
+    "lastReboot": "2024-03-29",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_026",
+    "system": "Bartech",
+    "type": "App/Interface Server",
+    "hostname": "OMBARIFSD05001V",
+    "ip": "10.36.172.30",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "11 days",
+    "uptimeDays": 11,
+    "lastReboot": "2025-01-22",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_027",
+    "system": "Bartech",
+    "type": "DB Server",
+    "hostname": "OMBARDBSD05001V",
+    "ip": "10.36.172.29",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "11 days",
+    "uptimeDays": 11,
+    "lastReboot": "2023-12-23",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_028",
+    "system": "Virtual Roster",
+    "type": "VR Database",
+    "hostname": "OMVRSDBSD05001V",
+    "ip": "10.36.169.20",
+    "ipAlt": "",
+    "downtime": "2 hours",
+    "uptimeRaw": "11 days",
+    "uptimeDays": 11,
+    "lastReboot": "2024-01-04",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_029",
+    "system": "Virtual Roster",
+    "type": "VR Pit Manager Server",
+    "hostname": "OMVRSPMSD05001V",
+    "ip": "10.36.169.21",
+    "ipAlt": "",
+    "downtime": "2 hours",
+    "uptimeRaw": "11 days",
+    "uptimeDays": 11,
+    "lastReboot": "2024-04-05",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_030",
+    "system": "Virtual Roster",
+    "type": "VR Time Manager Server (App)",
+    "hostname": "OMVRSTMSD05001V",
+    "ip": "10.36.169.22",
+    "ipAlt": "",
+    "downtime": "2 hours",
+    "uptimeRaw": "11 days",
+    "uptimeDays": 11,
+    "lastReboot": "2024-03-30",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_031",
+    "system": "Virtual Roster",
+    "type": "VR ESS and InTouch Connector (Clocks) Server",
+    "hostname": "OMVRSTMRD05001V",
+    "ip": "10.36.169.23",
+    "ipAlt": "",
+    "downtime": "2 hours",
+    "uptimeRaw": "11 days",
+    "uptimeDays": 11,
+    "lastReboot": "2023-12-15",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_032",
+    "system": "Virtual Roster",
+    "type": "VR ESS Services",
+    "hostname": "OMVRSVRAD05001V",
+    "ip": "10.36.169.24",
+    "ipAlt": "",
+    "downtime": "2 hours",
+    "uptimeRaw": "11 days",
+    "uptimeDays": 11,
+    "lastReboot": "2024-01-04",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_033",
+    "system": "Virtual Roster",
+    "type": "VR File Server (AI, Rosters)",
+    "hostname": "OMVRSPAYD05001V",
+    "ip": "10.36.169.25",
+    "ipAlt": "",
+    "downtime": "2 hours",
+    "uptimeRaw": "11 days",
+    "uptimeDays": 11,
+    "lastReboot": "2023-12-15",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_034",
+    "system": "Virtual Roster",
+    "type": "VR DMZ Server 1",
+    "hostname": "OMVRSWEBD05001V",
+    "ip": "10.253.235.48",
+    "ipAlt": "",
+    "downtime": "2 hours",
+    "uptimeRaw": "11 days",
+    "uptimeDays": 11,
+    "lastReboot": "",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_035",
+    "system": "Virtual Roster",
+    "type": "VR DMZ Server 2",
+    "hostname": "OMVRSWEBD05002V",
+    "ip": "10.253.235.49",
+    "ipAlt": "",
+    "downtime": "2 hours",
+    "uptimeRaw": "11 days",
+    "uptimeDays": 11,
+    "lastReboot": "",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_036",
+    "system": "DMS",
+    "type": "App 1",
+    "hostname": "OMDMSAPPD05001V",
+    "ip": "10.36.180.21",
+    "ipAlt": "",
+    "downtime": "2 hours",
+    "uptimeRaw": "17 days",
+    "uptimeDays": 17,
+    "lastReboot": "2025-03-18",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_037",
+    "system": "DMS",
+    "type": "App 2",
+    "hostname": "OMDMSAPPD05002V",
+    "ip": "10.36.180.60",
+    "ipAlt": "",
+    "downtime": "2 hours",
+    "uptimeRaw": "17 days",
+    "uptimeDays": 17,
+    "lastReboot": "2025-02-06",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_038",
+    "system": "DMS",
+    "type": "DB",
+    "hostname": "OMDMSDBSD05001V",
+    "ip": "10.36.180.25",
+    "ipAlt": "",
+    "downtime": "2 hours",
+    "uptimeRaw": "17 days",
+    "uptimeDays": 17,
+    "lastReboot": "2024-11-25",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_039",
+    "system": "DMS",
+    "type": "Storage",
+    "hostname": "OMDMSSTOD05001V",
+    "ip": "10.36.180.40",
+    "ipAlt": "",
+    "downtime": "2 hours",
+    "uptimeRaw": "17 days",
+    "uptimeDays": 17,
+    "lastReboot": "2024-11-25",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_040",
+    "system": "DMS",
+    "type": "Report Server",
+    "hostname": "OMDMSRPSD05001V",
+    "ip": "10.36.180.26",
+    "ipAlt": "",
+    "downtime": "2 hours",
+    "uptimeRaw": "17 days",
+    "uptimeDays": 17,
+    "lastReboot": "2025-03-18",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_041",
+    "system": "GESS",
+    "type": "Web Server",
+    "hostname": "OMGESWBSD05001V",
+    "ip": "10.36.133.40",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "364 days",
+    "uptimeDays": 364,
+    "lastReboot": "2024-07-24",
+    "nextScheduled": "",
+    "remarks": "Server Restart: November 23, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_042",
+    "system": "GESS",
+    "type": "Database Server",
+    "hostname": "OMGESDBSD05001V",
+    "ip": "10.36.133.41",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "364 days",
+    "uptimeDays": 364,
+    "lastReboot": "2024-10-09",
+    "nextScheduled": "",
+    "remarks": "Server Restart: November 23, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_043",
+    "system": "AX",
+    "type": "AX Application 1",
+    "hostname": "OMERPAPPD05001V",
+    "ip": "10.36.150.40",
+    "ipAlt": "",
+    "downtime": "4 Hours",
+    "uptimeRaw": "15 days",
+    "uptimeDays": 15,
+    "lastReboot": "2025-01-31",
+    "nextScheduled": "",
+    "remarks": "Server Restart: November 25, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_044",
+    "system": "AX",
+    "type": "AX Application 2 (Batch Server)",
+    "hostname": "OMERPAPPD05002V",
+    "ip": "10.36.150.41",
+    "ipAlt": "",
+    "downtime": "4 Hours",
+    "uptimeRaw": "15 days",
+    "uptimeDays": 15,
+    "lastReboot": "2025-01-31",
+    "nextScheduled": "",
+    "remarks": "Server Restart: November 25, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_045",
+    "system": "AX",
+    "type": "Interface 1",
+    "hostname": "OMERPINTD05001V",
+    "ip": "10.36.150.44",
+    "ipAlt": "",
+    "downtime": "4 Hours",
+    "uptimeRaw": "15 days",
+    "uptimeDays": 15,
+    "lastReboot": "2025-01-31",
+    "nextScheduled": "",
+    "remarks": "Server Restart: November 25, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_046",
+    "system": "AX",
+    "type": "Interface 2",
+    "hostname": "OMERPINTD05005V",
+    "ip": "10.36.150.54",
+    "ipAlt": "",
+    "downtime": "4 Hours",
+    "uptimeRaw": "15 days",
+    "uptimeDays": 15,
+    "lastReboot": "2025-01-31",
+    "nextScheduled": "",
+    "remarks": "Server Restart: November 25, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_047",
+    "system": "AX",
+    "type": "Report 1",
+    "hostname": "OMERPRPTD05001V",
+    "ip": "10.36.150.42",
+    "ipAlt": "",
+    "downtime": "4 Hours",
+    "uptimeRaw": "15 days",
+    "uptimeDays": 15,
+    "lastReboot": "2025-01-31",
+    "nextScheduled": "",
+    "remarks": "Server Restart: November 25, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_048",
+    "system": "AX",
+    "type": "Report 2 (MR Server)",
+    "hostname": "OMERPRPTD05002V",
+    "ip": "10.36.150.43",
+    "ipAlt": "",
+    "downtime": "4 Hours",
+    "uptimeRaw": "15 days",
+    "uptimeDays": 15,
+    "lastReboot": "2025-01-31",
+    "nextScheduled": "",
+    "remarks": "Server Restart: November 25, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_049",
+    "system": "AX",
+    "type": "Database 1",
+    "hostname": "OMERPDBSD10001P",
+    "ip": "10.36.150.46",
+    "ipAlt": "",
+    "downtime": "4 Hours",
+    "uptimeRaw": "15 days",
+    "uptimeDays": 15,
+    "lastReboot": "2024-07-05",
+    "nextScheduled": "",
+    "remarks": "Server Restart: November 25, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_050",
+    "system": "AX",
+    "type": "Database 2",
+    "hostname": "OMERPDBSD20001P",
+    "ip": "10.36.150.47",
+    "ipAlt": "",
+    "downtime": "4 Hours",
+    "uptimeRaw": "15 days",
+    "uptimeDays": 15,
+    "lastReboot": "2024-10-26",
+    "nextScheduled": "",
+    "remarks": "Server Restart: November 25, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_051",
+    "system": "ERFP",
+    "type": "Web Server",
+    "hostname": "OMRNGWBSD05001V",
+    "ip": "10.36.166.31",
+    "ipAlt": "",
+    "downtime": "2 Hours",
+    "uptimeRaw": "57 days",
+    "uptimeDays": 57,
+    "lastReboot": "2024-10-27",
+    "nextScheduled": "",
+    "remarks": "Upcoming Activity: November 10, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_052",
+    "system": "ERFP",
+    "type": "DB Server",
+    "hostname": "OMRNGDBSD05001V",
+    "ip": "10.36.166.30",
+    "ipAlt": "",
+    "downtime": "2 Hours",
+    "uptimeRaw": "57 days",
+    "uptimeDays": 57,
+    "lastReboot": "2024-10-27",
+    "nextScheduled": "",
+    "remarks": "Upcoming Activity: November 10, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_053",
+    "system": "ERFP",
+    "type": "AD Broker Server",
+    "hostname": "OMRNGBKSD05001V",
+    "ip": "10.36.166.40",
+    "ipAlt": "",
+    "downtime": "2 Hours",
+    "uptimeRaw": "57 days",
+    "uptimeDays": 57,
+    "lastReboot": "2024-10-27",
+    "nextScheduled": "",
+    "remarks": "Upcoming Activity: November 10, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_054",
+    "system": "ERFP",
+    "type": "API Server",
+    "hostname": "OMRNGAPID05001V",
+    "ip": "10.36.166.42",
+    "ipAlt": "",
+    "downtime": "2 Hours",
+    "uptimeRaw": "57 days",
+    "uptimeDays": 57,
+    "lastReboot": "2024-10-27",
+    "nextScheduled": "",
+    "remarks": "Upcoming Activity: November 10, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_055",
+    "system": "AMCOM",
+    "type": "Application Server 1",
+    "hostname": "OMSPKMS4D05001V",
+    "ip": "10.36.148.20",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "46 days",
+    "uptimeDays": 46,
+    "lastReboot": "2025-02-06",
+    "nextScheduled": "",
+    "remarks": "Upcoming Patch and Server Restart: November 12, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_056",
+    "system": "AMCOM",
+    "type": "Reporting Server",
+    "hostname": "OMSPKRPSD05001V",
+    "ip": "10.36.148.26",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "46 days",
+    "uptimeDays": 46,
+    "lastReboot": "2025-02-19",
+    "nextScheduled": "",
+    "remarks": "Upcoming Patch and Server Restart: November 12, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_057",
+    "system": "AMCOM",
+    "type": "Database  server",
+    "hostname": "OMSPKDBSD00001V",
+    "ip": "10.36.148.24",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "46 days",
+    "uptimeDays": 46,
+    "lastReboot": "2025-02-06",
+    "nextScheduled": "",
+    "remarks": "Upcoming Patch and Server Restart: November 12, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_058",
+    "system": "SSO / SAP",
+    "type": "App/Web Server",
+    "hostname": "OMSAPAPPD05021V",
+    "ip": "10.33.1.50",
+    "ipAlt": "",
+    "downtime": "30 minutes",
+    "uptimeRaw": "51 Days",
+    "uptimeDays": 51,
+    "lastReboot": "2025-05-07",
+    "nextScheduled": "",
+    "remarks": "",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_059",
+    "system": "PAYROLL EXPAT",
+    "type": "App/Web Server",
+    "hostname": "OMPAYAPPD05001V",
+    "ip": "10.36.169.60",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "127 days",
+    "uptimeDays": 127,
+    "lastReboot": "2025-05-16",
+    "nextScheduled": "",
+    "remarks": "Upcoming Patch and Server Restart: November 12, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_060",
+    "system": "PAYROLL EXPAT",
+    "type": "Database Server",
+    "hostname": "OMPAYDBSD05001V",
+    "ip": "10.36.169.61",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "127 days",
+    "uptimeDays": 127,
+    "lastReboot": "2025-03-04",
+    "nextScheduled": "",
+    "remarks": "Upcoming Patch and Server Restart: November 12, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_061",
+    "system": "BHS",
+    "type": "App Service Server",
+    "hostname": "OMBHSSVCD05001V",
+    "ip": "10.39.11.40",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "101 days",
+    "uptimeDays": 101,
+    "lastReboot": "2025-05-15",
+    "nextScheduled": "",
+    "remarks": "Server will be restarted once the PMS Cloud-BHS OHIP configuration is completed. Tentative date: November 11, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  },
+  {
+    "id": "srv_062",
+    "system": "BHS",
+    "type": "Database Server",
+    "hostname": "OMBHSDBSD05001V",
+    "ip": "10.36.154.40",
+    "ipAlt": "",
+    "downtime": "1 hour",
+    "uptimeRaw": "101 days",
+    "uptimeDays": 101,
+    "lastReboot": "2025-06-08",
+    "nextScheduled": "",
+    "remarks": "Server will be restarted once the PMS Cloud-BHS OHIP configuration is completed. Tentative date: November 11, 2026",
+    "status": "Up",
+    "asOf": "2026-11-06"
+  }
+];
+
+  let db = null;
+  let useFirestore = false;
+  let servers = [];
+
+  const $ = (id) => document.getElementById(id);
+
+  function calcUptimeDays(lastRebootStr) {
+    if (!lastRebootStr) return null;
+    const parts = lastRebootStr.split("-");
+    if (parts.length !== 3) return null;
+    const rebootDate = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    if (isNaN(rebootDate.getTime())) return null;
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const diffMs = today.getTime() - rebootDate.getTime();
+    return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
+  }
+
+  function getDisplayUptime(s) {
+    const calc = calcUptimeDays(s.lastReboot);
+    if (calc !== null) return calc;
+    return Number(s.uptimeDays) || 0;
+  }
+
+  function esc(str) {
+    return String(str ?? "").replace(/[&<>"']/g, (m) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+
+  function saveLocal() {
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(servers));
+  }
+
+  function uptimeBadge(days, raw) {
+    const d = Number(days) || 0;
+    const label = raw ? esc(raw) : `${d} days`;
+    if (d >= 120) return `<span class="badge b-err">${label}</span>`;
+    if (d >= 60) return `<span class="badge b-warn">${label}</span>`;
+    return `<span class="badge b-ok">${label}</span>`;
+  }
+
+  function statusBadge(status) {
+    const s = (status || "Up").toLowerCase();
+    if (s.includes("down") || s.includes("issue")) return `<span class="badge b-err">${esc(status)}</span>`;
+    if (s.includes("sched")) return `<span class="badge b-warn">${esc(status)}</span>`;
+    if (s.includes("comp")) return `<span class="badge b-info">${esc(status)}</span>`;
+    return `<span class="badge b-ok">${esc(status || "Up")}</span>`;
+  }
+
+  function getSystemsList() {
+    return [...new Set(servers.map((s) => s.system).filter(Boolean))].sort();
+  }
+
+  function populateSystemFilter() {
+    const sel = $("systemFilter");
+    const current = sel.value;
+    const systems = getSystemsList();
+    sel.innerHTML = `<option value="">All Systems (${systems.length})</option>` +
+      systems.map((sys) => `<option value="${esc(sys)}">${esc(sys)}</option>`).join("");
+    if (systems.includes(current)) sel.value = current;
+    updateSystemActionBar();
+  }
+
+  function updateSystemActionBar() {
+    const sysFilter = $("systemFilter").value;
+    const btn = $("bulkSystemRebootBtn");
+    const summary = $("systemActionSummary");
+    if (sysFilter) {
+      const count = servers.filter((s) => s.system === sysFilter).length;
+      summary.textContent = `Filtered: ${sysFilter} (${count} server${count === 1 ? "" : "s"})`;
+      btn.textContent = `Set Last Reboot for ${sysFilter}`;
+    } else {
+      summary.textContent = `Bulk update Last Reboot Date & auto-calculate Uptime (Days) for any application.`;
+      btn.textContent = `Set Last Reboot by System`;
+    }
+  }
+
+  function refreshBulkPreview() {
+    const sys = $("fBulkSystem").value;
+    const dateVal = $("fBulkRebootDate").value;
+    const days = calcUptimeDays(dateVal);
+    $("fBulkUptimePreview").value = days !== null ? days : 0;
+    const count = servers.filter((s) => s.system === sys).length;
+    $("fBulkAffectedCount").textContent = sys
+      ? `Will update ${count} server${count === 1 ? "" : "s"} under ${sys}.`
+      : "";
+  }
+
+  function openSystemRebootModal(preselectSystem = "") {
+    const systems = getSystemsList();
+    if (!systems.length) return;
+    const sel = $("fBulkSystem");
+    sel.innerHTML = systems.map((sys) => `<option value="${esc(sys)}">${esc(sys)}</option>`).join("");
+    sel.value = preselectSystem && systems.includes(preselectSystem) ? preselectSystem : systems[0];
+    $("fBulkRebootDate").value = new Date().toISOString().slice(0, 10);
+    $("fBulkStatus").value = "Completed";
+    $("fBulkRemarkMode").value = "keep";
+    $("fBulkNote").value = "";
+    refreshBulkPreview();
+    $("sysRebootBackdrop").classList.add("open");
+  }
+
+  function closeSystemRebootModal() {
+    $("sysRebootBackdrop").classList.remove("open");
+  }
+
+  async function applySystemReboot(e) {
+    e.preventDefault();
+    const sys = $("fBulkSystem").value;
+    const newDate = $("fBulkRebootDate").value;
+    const days = calcUptimeDays(newDate);
+    if (!sys || !newDate || days === null) return;
+    const status = $("fBulkStatus").value;
+    const remarkMode = $("fBulkRemarkMode").value;
+    const note = $("fBulkNote").value.trim();
+    const today = new Date().toISOString().slice(0, 10);
+    const targets = servers.filter((s) => s.system === sys);
+    if (!targets.length) return;
+
+    const rebootNote = note ? `Rebooted ${newDate} (${note})` : `Rebooted ${newDate}`;
+
+    if (useFirestore) {
+      const batch = writeBatch(db);
+      for (const s of targets) {
+        let remarks = s.remarks || "";
+        if (remarkMode === "replace") remarks = rebootNote;
+        else if (remarkMode === "append") remarks = remarks ? `${remarks} · ${rebootNote}` : rebootNote;
+        batch.set(doc(db, COLLECTION_NAME, s.id), {
+          lastReboot: newDate,
+          uptimeDays: days,
+          uptimeRaw: `${days} days`,
+          status,
+          remarks,
+          asOf: today,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      }
+      await batch.commit();
+    } else {
+      for (const s of targets) {
+        let remarks = s.remarks || "";
+        if (remarkMode === "replace") remarks = rebootNote;
+        else if (remarkMode === "append") remarks = remarks ? `${remarks} · ${rebootNote}` : rebootNote;
+        s.lastReboot = newDate;
+        s.uptimeDays = days;
+        s.uptimeRaw = `${days} days`;
+        s.status = status;
+        s.remarks = remarks;
+        s.asOf = today;
+      }
+      saveLocal();
+      renderTable();
+    }
+    closeSystemRebootModal();
+  }
+
+  function updateKPIs() {
+    const total = servers.length;
+    const systemsCount = new Set(servers.map((s) => s.system).filter(Boolean)).size;
+    const critical = servers.filter((s) => getDisplayUptime(s) >= 120).length;
+    const high = servers.filter((s) => {
+      const d = getDisplayUptime(s);
+      return d >= 60 && d < 120;
+    }).length;
+    const healthy = servers.filter((s) => getDisplayUptime(s) < 60).length;
+    const scheduled = servers.filter((s) => (s.nextScheduled && s.nextScheduled.trim()) || (s.remarks && s.remarks.trim())).length;
+
+    $("kpiTotal").textContent = total;
+    $("kpiSystems").textContent = `${systemsCount} systems tracked`;
+    $("kpiCritical").textContent = critical;
+    $("kpiHigh").textContent = high;
+    $("kpiHealthy").textContent = healthy;
+    $("kpiScheduled").textContent = scheduled;
+  }
+
+  function renderTable() {
+    populateSystemFilter();
+    updateKPIs();
+
+    const q = $("searchInput").value.trim().toLowerCase();
+    const sysFilter = $("systemFilter").value;
+    const upFilter = $("uptimeFilter").value;
+
+    const filtered = servers.filter((s) => {
+      if (sysFilter && s.system !== sysFilter) return false;
+      const d = getDisplayUptime(s);
+      if (upFilter === "critical" && d < 120) return false;
+      if (upFilter === "high" && !(d >= 60 && d < 120)) return false;
+      if (upFilter === "healthy" && d >= 60) return false;
+      if (upFilter === "scheduled" && !((s.nextScheduled || "").trim() || (s.remarks || "").trim())) return false;
+      if (q) {
+        const hay = `${s.system} ${s.type} ${s.hostname} ${s.ip} ${s.ipAlt || ""} ${s.remarks} ${s.nextScheduled}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const body = $("serverBody");
+    body.innerHTML = "";
+    if (!filtered.length) {
+      body.innerHTML = `<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:24px;">No servers match the current filters.</td></tr>`;
+      return;
+    }
+
+    filtered.sort((a, b) => a.system.localeCompare(b.system) || a.hostname.localeCompare(b.hostname));
+
+    for (const s of filtered) {
+      const tr = document.createElement("tr");
+      const ipDisplay = s.ipAlt ? `${esc(s.ip)}<div class="muted">Alt: ${esc(s.ipAlt)}</div>` : esc(s.ip);
+      tr.innerHTML = `
+        <td><span class="sys-badge">${esc(s.system)}</span></td>
+        <td>${esc(s.type)}</td>
+        <td class="mono"><strong>${esc(s.hostname)}</strong></td>
+        <td class="mono">${ipDisplay}</td>
+        <td>${esc(s.downtime || "-")}</td>
+        <td>${uptimeBadge(getDisplayUptime(s), s.lastReboot ? `${getDisplayUptime(s)} days` : s.uptimeRaw)}</td>
+        <td class="mono">${esc(s.lastReboot || "-")}</td>
+        <td>${esc(s.nextScheduled || "-")}</td>
+        <td>
+          ${statusBadge(s.status)}
+          ${s.remarks ? `<div class="muted" style="margin-top:3px;">${esc(s.remarks)}</div>` : ""}
+        </td>
+        <td>
+          <div class="actions-cell">
+            <button class="sm ok-btn" type="button" data-reboot="${esc(s.id)}" title="Mark as rebooted today (resets uptime to 0)">Rebooted</button>
+            <button class="sm secondary" type="button" data-edit="${esc(s.id)}">Edit</button>
+            <button class="sm danger" type="button" data-del="${esc(s.id)}">Del</button>
+          </div>
+        </td>
+      `;
+      tr.querySelector("[data-reboot]").onclick = () => markRebootedToday(s);
+      tr.querySelector("[data-edit]").onclick = () => openModal(s);
+      tr.querySelector("[data-del]").onclick = () => deleteServer(s.id, s.hostname);
+      body.appendChild(tr);
+    }
+  }
+
+  function openModal(server = null) {
+    $("modalTitle").textContent = server ? `Edit ${server.hostname}` : "Add New Server";
+    $("fId").value = server?.id || "";
+    $("fSystem").value = server?.system || "";
+    $("fType").value = server?.type || "";
+    $("fHostname").value = server?.hostname || "";
+    $("fIp").value = server?.ip || "";
+    $("fIpAlt").value = server?.ipAlt || "";
+    $("fDowntime").value = server?.downtime || "1 hour";
+    $("fUptimeDays").value = server?.lastReboot ? (calcUptimeDays(server.lastReboot) ?? 0) : (server?.uptimeDays ?? 0);
+    $("fLastReboot").value = server?.lastReboot || "";
+    $("fNextScheduled").value = server?.nextScheduled || "";
+    $("fStatus").value = server?.status || "Up";
+    $("fRemarks").value = server?.remarks || "";
+    $("modalBackdrop").classList.add("open");
+  }
+
+  function closeModal() {
+    $("modalBackdrop").classList.remove("open");
+  }
+
+  async function saveServer(e) {
+    e.preventDefault();
+    const existingId = $("fId").value.trim();
+    const id = existingId || `srv_${Date.now()}`;
+    const lastRebootVal = $("fLastReboot").value;
+    const autoDays = calcUptimeDays(lastRebootVal);
+    const uptimeDays = autoDays !== null ? autoDays : Math.max(0, Number($("fUptimeDays").value) || 0);
+    const payload = {
+      id,
+      system: $("fSystem").value.trim(),
+      type: $("fType").value.trim(),
+      hostname: $("fHostname").value.trim(),
+      ip: $("fIp").value.trim(),
+      ipAlt: $("fIpAlt").value.trim(),
+      downtime: $("fDowntime").value.trim(),
+      uptimeDays,
+      uptimeRaw: `${uptimeDays} days`,
+      lastReboot: $("fLastReboot").value,
+      nextScheduled: $("fNextScheduled").value.trim(),
+      status: $("fStatus").value,
+      remarks: $("fRemarks").value.trim(),
+      asOf: new Date().toISOString().slice(0, 10)
+    };
+
+    if (useFirestore) {
+      await setDoc(doc(db, COLLECTION_NAME, id), { ...payload, updatedAt: serverTimestamp() }, { merge: true });
+    } else {
+      const idx = servers.findIndex((x) => x.id === id);
+      if (idx >= 0) servers[idx] = payload;
+      else servers.push(payload);
+      saveLocal();
+      renderTable();
+    }
+    closeModal();
+  }
+
+  async function markRebootedToday(s) {
+    const today = new Date().toISOString().slice(0, 10);
+    if (!confirm(`Mark ${s.hostname} as rebooted on ${today}? Uptime will reset to 0 days.`)) return;
+    const updated = {
+      ...s,
+      lastReboot: today,
+      uptimeDays: 0,
+      uptimeRaw: "0 days",
+      status: "Completed",
+      asOf: today
+    };
+    if (useFirestore) {
+      await setDoc(doc(db, COLLECTION_NAME, s.id), {
+        lastReboot: today,
+        uptimeDays: 0,
+        uptimeRaw: "0 days",
+        status: "Completed",
+        asOf: today,
+        updatedAt: serverTimestamp()
+      }, { merge: true });
+    } else {
+      const idx = servers.findIndex((x) => x.id === s.id);
+      if (idx >= 0) servers[idx] = updated;
+      saveLocal();
+      renderTable();
+    }
+  }
+
+  async function deleteServer(id, hostname) {
+    if (!confirm(`Remove ${hostname} from the uptime monitor?`)) return;
+    if (useFirestore) {
+      await deleteDoc(doc(db, COLLECTION_NAME, id));
+    } else {
+      servers = servers.filter((s) => s.id !== id);
+      saveLocal();
+      renderTable();
+    }
+  }
+
+  async function seedToFirestore() {
+    if (!useFirestore) {
+      alert("Add your Firebase config first to seed directly to Firestore.");
+      return;
+    }
+    if (!confirm(`Upload/overwrite ${SEED_SERVERS.length} servers from the 2026 Excel sheet into Firestore (${COLLECTION_NAME})?`)) return;
+    const batch = writeBatch(db);
+    for (const s of SEED_SERVERS) {
+      batch.set(doc(db, COLLECTION_NAME, s.id), { ...s, updatedAt: serverTimestamp() }, { merge: true });
+    }
+    await batch.commit();
+    alert(`Seeded ${SEED_SERVERS.length} servers to Firestore!`);
+  }
+
+  function exportCsv() {
+    const headers = ["System","Server Type","Hostname","IP Address","Alt IP","Required Downtime","Uptime Days","Last Reboot Date","Next Scheduled Reboot","Status","Remarks"];
+    const rows = servers.map((s) => [
+      s.system, s.type, s.hostname, s.ip, s.ipAlt || "", s.downtime, getDisplayUptime(s),
+      s.lastReboot, s.nextScheduled, s.status || "Up", s.remarks || ""
+    ].map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(","));
+    const csv = [headers.join(","), ...rows].join("\r\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `server_uptime_nongaming_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  // Events
+  $("searchInput").oninput = renderTable;
+  $("systemFilter").onchange = renderTable;
+  $("uptimeFilter").onchange = renderTable;
+  $("addServerBtn").onclick = () => openModal(null);
+  $("cancelModalBtn").onclick = closeModal;
+  $("fLastReboot").addEventListener("input", () => {
+    const d = calcUptimeDays($("fLastReboot").value);
+    if (d !== null) $("fUptimeDays").value = d;
+  });
+  $("fLastReboot").addEventListener("change", () => {
+    const d = calcUptimeDays($("fLastReboot").value);
+    if (d !== null) $("fUptimeDays").value = d;
+  });
+  $("serverForm").onsubmit = saveServer;
+  $("bulkSystemRebootBtn").onclick = () => openSystemRebootModal($("systemFilter").value);
+  $("cancelSysRebootBtn").onclick = closeSystemRebootModal;
+  $("fBulkSystem").onchange = refreshBulkPreview;
+  $("fBulkRebootDate").addEventListener("input", refreshBulkPreview);
+  $("fBulkRebootDate").addEventListener("change", refreshBulkPreview);
+  $("sysRebootForm").onsubmit = applySystemReboot;
+  $("seedBtn").onclick = seedToFirestore;
+  $("exportCsvBtn").onclick = exportCsv;
+
+  // Init Firestore or Local Fallback
+  if (!firebaseConfig.apiKey.startsWith("YOUR_")) {
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+      useFirestore = true;
+      $("syncStatus").textContent = `Live Firestore · ${COLLECTION_NAME}`;
+      onSnapshot(collection(db, COLLECTION_NAME), (snap) => {
+        if (snap.empty) {
+          servers = [...SEED_SERVERS];
+        } else {
+          servers = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        }
+        renderTable();
+      });
+    } catch (err) {
+      $("syncStatus").textContent = `Firestore Error · Local Mode`;
+      servers = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null") || [...SEED_SERVERS];
+      renderTable();
+    }
+  } else {
+    $("syncStatus").textContent = "Local Mode (Add Firebase Config)";
+    servers = JSON.parse(localStorage.getItem(LOCAL_KEY) || "null") || [...SEED_SERVERS];
+    renderTable();
+  }
+</script>
+</body>
+</html>
