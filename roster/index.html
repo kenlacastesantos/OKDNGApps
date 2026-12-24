@@ -58,6 +58,21 @@
     font-size: 12px;
     padding: 4px 10px;
   }
+  .back-portal-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    text-decoration: none;
+    color: #1e0616;
+    background: #fef3c7;
+    border: 1px solid #d4af37;
+    white-space: nowrap;
+  }
+  .back-portal-btn:hover { background: #fde68a; }
 
   /* Sync Status Banner */
   .status-bar {
@@ -390,7 +405,10 @@
 <body>
 
 <div class="header">
-  <h1>Team Roster 2027</h1>
+  <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+    <a class="back-portal-btn" href="../" title="Back to Portal">← Back to Portal</a>
+    <h1>Team Roster 2027</h1>
+  </div>
   <div class="controls">
     <select id="monthSelect"></select>
     <input type="text" id="newMember" placeholder="Add team member..." onkeydown="if(event.key==='Enter')addMember()">
