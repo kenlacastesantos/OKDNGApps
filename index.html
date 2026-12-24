@@ -243,13 +243,33 @@
     font-size: 12.5px;
     font-weight: 700;
     color: #fff;
-    margin-bottom: 2px;
+    margin-bottom: 3px;
   }
   .ann-body span {
     display: block;
     font-size: 12px;
     color: var(--text-soft);
-    line-height: 1.4;
+    line-height: 1.45;
+  }
+  .ann-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+  .ann-chip {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    color: #fff8e4;
+  }
+  .ann-chip-crit {
+    background: rgba(248, 113, 113, 0.18);
+    border-color: rgba(248, 113, 113, 0.45);
+    color: #fecaca;
   }
   .ann-link {
     font-size: 11px;
@@ -400,9 +420,7 @@
   footer strong { color: var(--gold-bright); }
 
   @media (max-width: 960px) {
-    .workspace-col {
-      max-width: 100%;
-    }
+    .workspace-col { max-width: 100%; }
     .bg-layer {
       background-image:
         linear-gradient(180deg, rgba(20, 8, 16, 0.62) 0%, rgba(20, 8, 16, 0.54) 100%),
@@ -444,18 +462,19 @@
       <p>Centralized workspace for Non-Gaming Application Support—organized by planning, shift coverage, access governance, and server health.</p>
     </section>
 
-    <!-- Announcements Board -->
+    <!-- Live Firestore Announcements Board -->
     <section class="announcements-panel" aria-label="Portal Announcements">
       <div class="ann-header">
         <div class="ann-title">📢 Team Announcements</div>
-        <span class="ann-tag">Live Highlights</span>
+        <span class="ann-tag" id="syncStatus">Syncing Firestore…</span>
       </div>
       <div class="ann-list">
         <a class="ann-item" href="serverrestart/">
           <span class="ann-dot dot-critical"></span>
           <div class="ann-body">
-            <strong>Critical Server Uptime · 62 Hosts</strong>
-            <span>Check servers approaching reboot thresholds and log maintenance restarts in Firestore to keep uptime counts accurate.</span>
+            <strong id="uptimeTitle">Critical Server Uptime</strong>
+            <span id="uptimeText">Loading servers from server_uptime_nongaming…</span>
+            <div class="ann-chips" id="uptimeChips"></div>
           </div>
           <span class="ann-link">Check →</span>
         </a>
@@ -463,8 +482,9 @@
         <a class="ann-item" href="resource/">
           <span class="ann-dot dot-backlog"></span>
           <div class="ann-body">
-            <strong>Weekly Resource Planner · Backlogs</strong>
-            <span>Carry over open daily backlogs before shift handoff and confirm owners for pending Opera Cloud and ServiceNow items.</span>
+            <strong id="backlogTitle">Weekly Resource Planner · Backlogs</strong>
+            <span id="backlogText">Loading today's backlogs from weekly_planner_2027_team…</span>
+            <div class="ann-chips" id="backlogChips"></div>
           </div>
           <span class="ann-link">Review →</span>
         </a>
@@ -472,8 +492,9 @@
         <a class="ann-item" href="roster/">
           <span class="ann-dot dot-leave"></span>
           <div class="ann-body">
-            <strong>Team Roster 2027 · Leaves &amp; Coverage</strong>
-            <span>Verify scheduled leaves, holiday duty, and on-call coverage. Add cell comments for swaps and flag manager-lock updates.</span>
+            <strong id="leaveTitle">Team Roster 2027 · On Leave Today</strong>
+            <span id="leaveText">Loading today's leaves from team_roster_2027_team…</span>
+            <div class="ann-chips" id="leaveChips"></div>
           </div>
           <span class="ann-link">View →</span>
         </a>
@@ -560,10 +581,192 @@
   <strong>Okada Manila</strong> · IT Application Support (Non-Gaming)
 </footer>
 
-<script>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getFirestore, collection, doc, getDocs, getDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyC8NdyXEpnOTWT75jh0WbsAVKqpnDlQg6I",
+    authDomain: "okada-resource-planner.firebaseapp.com",
+    projectId: "okada-resource-planner",
+    storageBucket: "okada-resource-planner.firebasestorage.app",
+    messagingSenderId: "517316550634",
+    appId: "1:517316550634:web:bee01a5a70f1216c385c93"
+  };
+
+  // Date label
   const now = new Date();
   document.getElementById('todayLabel').textContent = now.toLocaleDateString('en-US', {
     weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'
+  });
+
+  // Format YYYY-MM-DD in local time
+  const todayISO = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+
+  // Adjust if your critical uptime threshold is different (e.g., 30, 60, or 90 days)
+  const CRITICAL_DAYS = 90;
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  function addChips(el, items, cls = "ann-chip") {
+    el.innerHTML = "";
+    items.forEach(txt => {
+      const span = document.createElement("span");
+      span.className = cls;
+      span.textContent = txt;
+      el.appendChild(span);
+    });
+  }
+
+  // 1) Critical Server Uptime (server_uptime_nongaming)
+  async function loadCriticalServers() {
+    const titleEl = document.getElementById("uptimeTitle");
+    const textEl = document.getElementById("uptimeText");
+    const chipsEl = document.getElementById("uptimeChips");
+    try {
+      const snap = await getDocs(collection(db, "server_uptime_nongaming"));
+      const critical = [];
+      snap.forEach(d => {
+        const data = d.data();
+        const days = typeof data.uptimeDays === "number" ? data.uptimeDays : parseInt(data.uptimeDays || "0", 10);
+        if (days >= CRITICAL_DAYS) {
+          critical.push({
+            hostname: data.hostname || d.id,
+            system: data.system || "",
+            days
+          });
+        }
+      });
+      critical.sort((a, b) => b.days - a.days);
+
+      if (critical.length === 0) {
+        titleEl.textContent = `Critical Server Uptime (≥${CRITICAL_DAYS}d) · All Clear`;
+        textEl.textContent = `No servers currently at or above ${CRITICAL_DAYS} days uptime out of ${snap.size} hosts.`;
+        chipsEl.innerHTML = "";
+      } else {
+        titleEl.textContent = `Critical Server Uptime (≥${CRITICAL_DAYS}d) · ${critical.length} Host${critical.length > 1 ? "s" : ""}`;
+        textEl.textContent = `${critical.length} of ${snap.size} servers require restart review:`;
+        const shown = critical.slice(0, 6).map(s => `${s.hostname} (${s.days}d${s.system ? " · " + s.system : ""})`);
+        if (critical.length > 6) shown.push(`+${critical.length - 6} more`);
+        addChips(chipsEl, shown, "ann-chip ann-chip-crit");
+      }
+    } catch (err) {
+      textEl.textContent = "Unable to load server uptime from Firestore.";
+      console.error("Uptime error:", err);
+    }
+  }
+
+  // 2) Weekly Resource Planner Backlogs (resource_planners/weekly_planner_2027_team)
+  async function loadBacklogs() {
+    const titleEl = document.getElementById("backlogTitle");
+    const textEl = document.getElementById("backlogText");
+    const chipsEl = document.getElementById("backlogChips");
+    try {
+      const snap = await getDoc(doc(db, "resource_planners", "weekly_planner_2027_team"));
+      if (!snap.exists()) {
+        textEl.textContent = "No weekly planner document found.";
+        return;
+      }
+      const data = snap.data();
+      const sheets = Array.isArray(data.sheets) ? data.sheets : [];
+      const found = [];
+
+      // Flexibly scan sheets/days/tasks for today's open backlogs
+      for (const sheet of sheets) {
+        const collections = [
+          ...(Array.isArray(sheet.backlogs) ? sheet.backlogs : []),
+          ...(Array.isArray(sheet.tasks) ? sheet.tasks : []),
+          ...(Array.isArray(sheet.entries) ? sheet.entries : [])
+        ];
+        // Also check day-keyed maps if present
+        if (sheet.days && typeof sheet.days === "object") {
+          const dayObj = sheet.days[todayISO] || Object.values(sheet.days).find(v => v && v.date === todayISO);
+          if (dayObj && Array.isArray(dayObj.backlogs)) collections.push(...dayObj.backlogs);
+          if (dayObj && Array.isArray(dayObj.tasks)) collections.push(...dayObj.tasks);
+        }
+        for (const item of collections) {
+          if (!item || typeof item !== "object") continue;
+          const isBacklog = item.isBacklog || /backlog|pending|open|carry/i.test(String(item.status || item.type || ""));
+          const matchesToday = !item.date || item.date === todayISO;
+          const label = item.title || item.task || item.name || item.description || item.text;
+          if (label && isBacklog && matchesToday) found.push(label);
+        }
+      }
+
+      if (found.length === 0) {
+        titleEl.textContent = `Weekly Resource Planner · Backlogs (${todayISO})`;
+        textEl.textContent = `No open backlogs logged for ${todayISO} yet. (${sheets.length} sheet${sheets.length === 1 ? "" : "s"} active)`;
+        chipsEl.innerHTML = "";
+      } else {
+        titleEl.textContent = `Weekly Resource Planner · ${found.length} Backlog${found.length > 1 ? "s" : ""} Today`;
+        textEl.textContent = `Open backlogs scheduled for ${todayISO}:`;
+        const shown = found.slice(0, 5);
+        if (found.length > 5) shown.push(`+${found.length - 5} more`);
+        addChips(chipsEl, shown);
+      }
+    } catch (err) {
+      textEl.textContent = "Unable to load backlogs from Firestore.";
+      console.error("Backlog error:", err);
+    }
+  }
+
+  // 3) Team Roster Leaves Today (resource_planners/team_roster_2027_team)
+  async function loadLeaves() {
+    const titleEl = document.getElementById("leaveTitle");
+    const textEl = document.getElementById("leaveText");
+    const chipsEl = document.getElementById("leaveChips");
+    try {
+      const snap = await getDoc(doc(db, "resource_planners", "team_roster_2027_team"));
+      if (!snap.exists()) {
+        textEl.textContent = "No team roster document found.";
+        return;
+      }
+      const state = snap.data().state || snap.data();
+      const onLeave = [];
+
+      // Check blackoutDates or leave/roster maps for todayISO
+      if (state.roster && typeof state.roster === "object") {
+        for (const [member, dates] of Object.entries(state.roster)) {
+          const val = dates && dates[todayISO];
+          if (val && /^(vl|sl|el|pl|ml|leave|on\s*leave|off)$/i.test(String(val).trim())) {
+            onLeave.push(`${member} (${val})`);
+          }
+        }
+      }
+      if (state.entries && typeof state.entries === "object") {
+        for (const [key, val] of Object.entries(state.entries)) {
+          if (key.includes(todayISO) && /^(vl|sl|el|pl|ml|leave|on\s*leave)$/i.test(String(val).trim())) {
+            const member = key.replace(todayISO, "").replace(/[_|:\-\s]+/g, " ").trim();
+            onLeave.push(`${member || key} (${val})`);
+          }
+        }
+      }
+      if (Array.isArray(state.leaves)) {
+        for (const lv of state.leaves) {
+          if (lv && lv.date === todayISO) {
+            onLeave.push(`${lv.name || lv.member || "Team Member"}${lv.type ? " (" + lv.type + ")" : ""}`);
+          }
+        }
+      }
+
+      if (onLeave.length === 0) {
+        titleEl.textContent = `Team Roster 2027 · On Leave (${todayISO})`;
+        textEl.textContent = `No leaves recorded for ${todayISO}.`;
+        chipsEl.innerHTML = "";
+      } else {
+        titleEl.textContent = `Team Roster 2027 · ${onLeave.length} On Leave Today`;
+        textEl.textContent = `Team members on leave (${todayISO}):`;
+        addChips(chipsEl, onLeave);
+      }
+    } catch (err) {
+      textEl.textContent = "Unable to load leaves from Firestore.";
+      console.error("Leave error:", err);
+    }
+  }
+
+  Promise.all([loadCriticalServers(), loadBacklogs(), loadLeaves()]).then(() => {
+    document.getElementById("syncStatus").textContent = "Live · Firestore";
   });
 </script>
 </body>
