@@ -98,6 +98,21 @@
   .btn-white:hover { background: #eef7f2; }
   .btn-danger { background: rgba(220,38,38,0.25); border-color: rgba(254,202,202,0.45); }
   .btn-danger:hover { background: rgba(220,38,38,0.4); }
+  .back-portal-btn {
+    border: 1px solid rgba(243,210,122,0.55);
+    background: rgba(255,255,255,0.16);
+    color: #fff8e4;
+    padding: 5px 11px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .back-portal-btn:hover { background: rgba(243,210,122,0.28); color: #fff; }
 
   /* Sync Status Banner */
   .status-bar {
@@ -380,6 +395,7 @@
 
 <header class="topbar">
   <div class="brand">
+    <a class="back-portal-btn" href="../" title="Back to Portal">← Back to Portal</a>
     <span class="brand-badge">2027</span>
     <h1>Weekly Resource Planner</h1>
     <div class="view-switcher">
