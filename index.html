@@ -607,8 +607,9 @@
   // Format YYYY-MM-DD in local time
   const todayISO = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 
-  // Adjust if your critical uptime threshold is different (e.g., 30, 60, or 90 days)
-  const CRITICAL_DAYS = 90;
+  // Matches Server_Restart_Monitor_Okada_Themed.html critical threshold (>= 120 days)
+  const CRITICAL_DAYS = 120;
+  const LOCAL_SERVER_CACHE_KEY = "okada_server_uptime_v1";
 
   const app = initializeApp(firebaseConfig);
   const db = getFirestore(app);
@@ -623,41 +624,95 @@
     });
   }
 
-  // 1) Critical Server Uptime (server_uptime_nongaming)
+  // 1) Critical Server Uptime (server_uptime_nongaming + localStorage fallback)
+  function calcUptimeDays(lastRebootStr) {
+    if (!lastRebootStr) return null;
+    const parts = String(lastRebootStr).split("-");
+    if (parts.length !== 3) return null;
+    const rebootDate = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+    if (Number.isNaN(rebootDate.getTime())) return null;
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.max(0, Math.floor((today.getTime() - rebootDate.getTime()) / 86400000));
+  }
+
+  function getDisplayUptime(data) {
+    const computed = calcUptimeDays(data.lastReboot);
+    if (computed !== null) return computed;
+    const raw = typeof data.uptimeDays === "number" ? data.uptimeDays : parseInt(data.uptimeDays || "0", 10);
+    return Number.isNaN(raw) ? 0 : raw;
+  }
+
+  function readLocalServers() {
+    const cached = localStorage.getItem(LOCAL_SERVER_CACHE_KEY);
+    if (!cached) return null;
+    const parsed = JSON.parse(cached);
+    if (Array.isArray(parsed)) return parsed;
+    if (parsed && Array.isArray(parsed.servers)) return parsed.servers;
+    return null;
+  }
+
   async function loadCriticalServers() {
     const titleEl = document.getElementById("uptimeTitle");
     const textEl = document.getElementById("uptimeText");
     const chipsEl = document.getElementById("uptimeChips");
+    let sourceLabel = "Firestore";
+
     try {
-      const snap = await getDocs(collection(db, "server_uptime_nongaming"));
-      const critical = [];
-      snap.forEach(d => {
-        const data = d.data();
-        const days = typeof data.uptimeDays === "number" ? data.uptimeDays : parseInt(data.uptimeDays || "0", 10);
-        if (days >= CRITICAL_DAYS) {
-          critical.push({
-            hostname: data.hostname || d.id,
-            system: data.system || "",
-            days
-          });
+      let records = [];
+      let firestoreOk = false;
+
+      try {
+        const snap = await getDocs(collection(db, "server_uptime_nongaming"));
+        snap.forEach(d => records.push({ id: d.id, ...d.data() }));
+        firestoreOk = true;
+      } catch (fsErr) {
+        console.warn("Firestore server uptime fetch failed, checking local cache:", fsErr);
+      }
+
+      if (!firestoreOk || records.length === 0) {
+        const localRecords = readLocalServers();
+        if (localRecords && localRecords.length > 0) {
+          records = localRecords;
+          sourceLabel = "Local Cache";
+        } else if (!firestoreOk) {
+          throw new Error("Firestore unavailable and no local cache found");
         }
-      });
-      critical.sort((a, b) => b.days - a.days);
+      }
+
+      // Deduplicate by hostname (or id) so re-seeded/duplicate docs don't inflate the count
+      const byHost = new Map();
+      for (const item of records) {
+        const key = String(item.hostname || item.id || "").trim().toLowerCase();
+        if (!key) continue;
+        if (!byHost.has(key)) byHost.set(key, item);
+      }
+      const uniqueRecords = byHost.size > 0 ? Array.from(byHost.values()) : records;
+
+      const critical = uniqueRecords
+        .map(data => ({
+          hostname: data.hostname || data.id || "Unknown",
+          system: data.system || "",
+          days: getDisplayUptime(data)
+        }))
+        .filter(item => item.days >= CRITICAL_DAYS)
+        .sort((a, b) => b.days - a.days);
 
       if (critical.length === 0) {
         titleEl.textContent = `Critical Server Uptime (≥${CRITICAL_DAYS}d) · All Clear`;
-        textEl.textContent = `No servers currently at or above ${CRITICAL_DAYS} days uptime out of ${snap.size} hosts.`;
+        textEl.textContent = `No servers currently at or above ${CRITICAL_DAYS} days uptime out of ${uniqueRecords.length} hosts (${sourceLabel}).`;
         chipsEl.innerHTML = "";
       } else {
         titleEl.textContent = `Critical Server Uptime (≥${CRITICAL_DAYS}d) · ${critical.length} Host${critical.length > 1 ? "s" : ""}`;
-        textEl.textContent = `${critical.length} of ${snap.size} servers require restart review:`;
+        textEl.textContent = `${critical.length} of ${uniqueRecords.length} servers require restart review (${sourceLabel}):`;
         const shown = critical.slice(0, 6).map(s => `${s.hostname} (${s.days}d${s.system ? " · " + s.system : ""})`);
         if (critical.length > 6) shown.push(`+${critical.length - 6} more`);
         addChips(chipsEl, shown, "ann-chip ann-chip-crit");
       }
+      return sourceLabel;
     } catch (err) {
-      textEl.textContent = "Unable to load server uptime from Firestore.";
+      textEl.textContent = "Unable to load server uptime from Firestore or local cache.";
       console.error("Uptime error:", err);
+      return "Error";
     }
   }
 
@@ -766,8 +821,13 @@
     }
   }
 
-  Promise.all([loadCriticalServers(), loadBacklogs(), loadLeaves()]).then(() => {
-    document.getElementById("syncStatus").textContent = "Live · Firestore";
+  Promise.all([loadCriticalServers(), loadBacklogs(), loadLeaves()]).then(([uptimeSource]) => {
+    const statusEl = document.getElementById("syncStatus");
+    statusEl.textContent = uptimeSource === "Local Cache"
+      ? "Cached · Local Fallback"
+      : uptimeSource === "Error"
+        ? "Partial · Check Sync"
+        : "Live · Firestore";
   });
 </script>
 </body>
