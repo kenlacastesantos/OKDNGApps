@@ -40,7 +40,7 @@
     z-index: -2;
     background-image:
       linear-gradient(270deg, rgba(20, 8, 16, 0.72) 0%, rgba(20, 8, 16, 0.56) 56%, rgba(20, 8, 16, 0.18) 100%),
-      url("BG.jpeg?v=20261225");
+      url("BG.jpeg");
     background-size: cover;
     background-position: center;
     background-attachment: fixed;
@@ -276,114 +276,6 @@
     .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 
-
-  .maint-banner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 11px 16px;
-    border-radius: 14px;
-    background: linear-gradient(90deg, rgba(168, 36, 92, 0.36), rgba(75, 18, 53, 0.72));
-    border: 1px solid rgba(243, 210, 122, 0.45);
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
-    font-size: 12px;
-    color: #fff8e4;
-  }
-  .maint-banner.hidden { display: none; }
-  .maint-copy strong { color: var(--gold-bright); font-weight: 800; }
-  .maint-dismiss {
-    appearance: none;
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    color: #fff;
-    font-size: 11px;
-    font-weight: 700;
-    padding: 4px 10px;
-    border-radius: 999px;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .maint-dismiss:hover { background: rgba(255, 255, 255, 0.22); }
-
-  .shift-strip {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-  .shift-card {
-    background: var(--glass-card);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid var(--glass-border);
-    border-radius: 14px;
-    padding: 12px 15px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-  .shift-label {
-    font-size: 10px;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.9px;
-    color: var(--gold-bright);
-  }
-  .shift-names {
-    font-size: 13px;
-    font-weight: 700;
-    color: #ffffff;
-    line-height: 1.4;
-  }
-  .shift-sub {
-    font-size: 11px;
-    color: var(--text-muted);
-  }
-
-  .quick-lookup {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: rgba(20, 10, 18, 0.55);
-    border: 1px solid rgba(243, 210, 122, 0.28);
-    border-radius: 12px;
-    padding: 8px 10px;
-  }
-  .quick-lookup input {
-    flex: 1;
-    min-width: 0;
-    background: transparent;
-    border: none;
-    color: #ffffff;
-    font-size: 12px;
-    outline: none;
-  }
-  .quick-lookup input::placeholder { color: var(--text-muted); }
-  .quick-lookup button {
-    appearance: none;
-    background: linear-gradient(135deg, var(--gold-bright), var(--gold));
-    color: var(--plum-deep);
-    border: none;
-    border-radius: 8px;
-    padding: 6px 12px;
-    font-size: 11.5px;
-    font-weight: 800;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-  .quick-lookup button:hover { filter: brightness(1.06); }
-
-  .deploy-tag {
-    font-size: 10.5px;
-    color: var(--text-muted);
-    margin-left: 8px;
-  }
-
-  @media (max-width: 640px) {
-    .shift-strip { grid-template-columns: 1fr; }
-    .maint-banner { flex-direction: column; align-items: flex-start; }
-  }
-
   .ann-list {
     display: flex;
     flex-direction: column;
@@ -607,7 +499,7 @@
     .bg-layer {
       background-image:
         linear-gradient(180deg, rgba(20, 8, 16, 0.66) 0%, rgba(20, 8, 16, 0.58) 100%),
-        url("BG.jpeg?v=20261225");
+        url("BG.jpeg");
     }
   }
   @media (max-width: 640px) {
@@ -646,28 +538,6 @@
       <p>Centralized workspace for Non-Gaming Application Support—organized by planning, shift coverage, access governance, and server health.</p>
     </section>
 
-    <!-- Maintenance Window Banner (dismissible per session) -->
-    <div class="maint-banner" id="maintBanner" role="status">
-      <div class="maint-copy">
-        <strong>Notice:</strong> Verify Opera Cloud / Samsotech E-Registration DB cutoffs &amp; roster blackout dates before weekend reboots.
-      </div>
-      <button type="button" class="maint-dismiss" id="dismissMaintBtn">Dismiss</button>
-    </div>
-
-    <!-- On-Call & Day-Shift Spotlight Strip -->
-    <section class="shift-strip" aria-label="Shift Spotlight">
-      <div class="shift-card">
-        <span class="shift-label">☀️ Day Shift Today</span>
-        <span class="shift-names" id="dayShiftNames">Loading from roster…</span>
-        <span class="shift-sub">Pearl · Coral · VIP Reception · Okada Club</span>
-      </div>
-      <div class="shift-card">
-        <span class="shift-label">🌙 On-Call Coverage</span>
-        <span class="shift-names" id="onCallNames">Loading from roster…</span>
-        <span class="shift-sub">Non-Gaming Escalations &amp; Outlets</span>
-      </div>
-    </section>
-
     <!-- Live Firestore Announcements Board -->
     <section class="announcements-panel" aria-label="Portal Announcements">
       <div class="ann-header">
@@ -697,7 +567,7 @@
         </div>
       </div>
       <div class="ann-list">
-        <a class="ann-item" href="serverrestart/?filter=critical">
+        <a class="ann-item" href="serverrestart/">
           <span class="ann-dot dot-critical"></span>
           <div class="ann-body">
             <strong id="uptimeTitle">Critical Server Uptime</strong>
@@ -717,7 +587,7 @@
           <span class="ann-link">Review →</span>
         </a>
 
-        <a class="ann-item" href="roster/?date=today">
+        <a class="ann-item" href="roster/">
           <span class="ann-dot dot-leave"></span>
           <div class="ann-body">
             <strong id="leaveTitle">Team Roster 2027 · On Leave Today</strong>
@@ -772,10 +642,6 @@
         <div class="section-title">⚙️ Governance &amp; Infrastructure</div>
         <div class="section-sub">Access matrices &amp; server restart monitoring</div>
       </div>
-            <form class="quick-lookup" id="separationLookupForm" aria-label="Separation Matrix Quick Lookup">
-        <input type="search" id="separationLookupInput" placeholder="Quick Separation Lookup: dept, AD/Non-AD, or app (e.g. Opera Cloud, Samsotech, InfoGenesis)…" />
-        <button type="submit">Search Matrix →</button>
-      </form>
       <div class="grid">
         <a class="card card-matrix" href="separation/">
           <div class="card-top">
@@ -810,7 +676,7 @@
 </div>
 
 <footer>
-  <strong>Okada Manila</strong> · IT Application Support (Non-Gaming)<span class="deploy-tag" id="buildTag">· Build 2026.12.25</span>
+  <strong>Okada Manila</strong> · IT Application Support (Non-Gaming)
 </footer>
 
 <script type="module">
@@ -1044,24 +910,6 @@
 
       document.getElementById("kpiLeave").textContent = onLeave.length;
 
-      // Spotlight Day Shift & On-Call if present in roster state
-      const dayShift = [];
-      const onCall = [];
-      if (state.roster && typeof state.roster === "object") {
-        for (const [member, dates] of Object.entries(state.roster)) {
-          const val = String((dates && dates[todayISO]) || "").trim();
-          if (/^(oc|on\s*call|oncall)$/i.test(val)) onCall.push(member);
-          else if (/^(ds|day|day\s*shift|am|1|duty)$/i.test(val)) dayShift.push(member);
-        }
-      }
-      if (Array.isArray(state.onCall)) state.onCall.forEach(n => n && onCall.push(n));
-      if (Array.isArray(state.dayShift)) state.dayShift.forEach(n => n && dayShift.push(n));
-
-      document.getElementById("dayShiftNames").textContent =
-        dayShift.length ? dayShift.join(", ") : "Check 2027 Team Roster for today's assignment";
-      document.getElementById("onCallNames").textContent =
-        onCall.length ? onCall.join(", ") : "Check 2027 Team Roster for on-call owner";
-
       if (onLeave.length === 0) {
         titleEl.textContent = `Team Roster 2027 · On Leave (${todayISO})`;
         textEl.textContent = `No leaves recorded for ${todayISO}.`;
@@ -1103,26 +951,6 @@
   }
 
   document.getElementById("refreshBtn").addEventListener("click", refreshAll);
-
-  // Dismissible maintenance banner (sessionStorage)
-  const maintBanner = document.getElementById("maintBanner");
-  const dismissBtn = document.getElementById("dismissMaintBtn");
-  if (sessionStorage.getItem("okada_maint_dismissed_20261225") === "1") {
-    maintBanner.classList.add("hidden");
-  }
-  dismissBtn.addEventListener("click", () => {
-    maintBanner.classList.add("hidden");
-    sessionStorage.setItem("okada_maint_dismissed_20261225", "1");
-  });
-
-  // Separation Matrix Quick Lookup
-  document.getElementById("separationLookupForm").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const q = document.getElementById("separationLookupInput").value.trim();
-    const target = q ? `separation/?q=${encodeURIComponent(q)}` : "separation/";
-    window.location.href = target;
-  });
-
   refreshAll();
 </script>
 </body>
