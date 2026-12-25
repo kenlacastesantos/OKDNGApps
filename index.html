@@ -46,70 +46,103 @@
     background-attachment: fixed;
   }
 
-  /* Larger Floating Glass Header */
+
+  /* Operational Sticky Floating Glass Header */
   .header-wrap {
-    padding: 20px 28px 0;
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    padding: 14px 24px 0;
     display: flex;
     justify-content: center;
   }
   header {
     width: 100%;
-    max-width: 1400px;
-    background: var(--glass-bg);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    max-width: none;
+    background: rgba(24, 10, 20, 0.78);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
     border: 1px solid var(--glass-border);
-    border-radius: 18px;
-    padding: 18px 28px;
+    border-radius: 16px;
+    padding: 13px 22px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 20px;
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+    gap: 16px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
   }
   .brand {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 14px;
+    min-width: 0;
   }
   .brand-badge {
-    width: 52px;
-    height: 52px;
-    border-radius: 13px;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 12px;
     background: linear-gradient(145deg, var(--gold-bright), var(--gold) 60%, #9c7417 100%);
     color: var(--plum-deep);
     display: grid;
     place-items: center;
     font-weight: 900;
-    font-size: 18px;
-    letter-spacing: 0.6px;
-    box-shadow: 0 4px 14px rgba(212, 175, 55, 0.4);
+    font-size: 17px;
+    letter-spacing: 0.8px;
+    border: 2px solid rgba(255, 248, 228, 0.55);
+    box-shadow: 0 4px 14px rgba(212, 175, 55, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.65);
   }
   .brand h1 {
-    font-size: 22px;
+    font-size: 20px;
     font-weight: 800;
     line-height: 1.2;
     color: #fff;
+    white-space: nowrap;
   }
   .brand p {
-    font-size: 13px;
+    font-size: 12px;
     color: var(--gold-bright);
     letter-spacing: 0.25px;
     margin-top: 2px;
+    white-space: nowrap;
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
   }
   .header-meta {
-    font-size: 13.5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
     font-weight: 700;
     color: #fff8e4;
-    background: rgba(255, 255, 255, 0.14);
-    border: 1px solid rgba(255, 255, 255, 0.26);
-    padding: 9px 18px;
+    background: rgba(255, 255, 255, 0.11);
+    border: 1px solid rgba(243, 210, 122, 0.35);
+    padding: 8px 14px;
     border-radius: 999px;
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.9);
+    animation: livePulse 2s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+  @keyframes livePulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(0.85); }
   }
 
   /* Workspace pushed farther to the right edge */
   .portal-shell {
+    position: relative;
+    z-index: 2;
     flex: 1;
     width: 100%;
     max-width: none;
@@ -520,13 +553,19 @@
 <div class="header-wrap">
   <header>
     <div class="brand">
-      <div class="brand-badge">OM</div>
+      <div class="brand-badge">NG</div>
       <div>
         <h1>Application Support — Non-Gaming</h1>
         <p>Okada Manila · 2027 Operations &amp; Scheduling Portal</p>
       </div>
     </div>
-    <div class="header-meta" id="todayLabel">2027 Portal · Live</div>
+
+    <div class="header-right">
+      <div class="header-meta" title="Live Manila Time (PHT)">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="todayLabel">2027 Portal · Live</span>
+      </div>
+    </div>
   </header>
 </div>
 
@@ -692,11 +731,22 @@
     appId: "1:517316550634:web:bee01a5a70f1216c385c93"
   };
 
-  // Date label
+  // Live Manila clock & date label (PHT / Asia/Manila)
   const now = new Date();
-  document.getElementById('todayLabel').textContent = now.toLocaleDateString('en-US', {
-    weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'
-  });
+  function updateClock() {
+    const t = new Date();
+    const datePart = t.toLocaleDateString('en-US', {
+      timeZone: 'Asia/Manila',
+      weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'
+    });
+    const timePart = t.toLocaleTimeString('en-US', {
+      timeZone: 'Asia/Manila',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+    });
+    document.getElementById('todayLabel').textContent = `${datePart} · ${timePart} PHT`;
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
 
   // Format YYYY-MM-DD in local time
   const todayISO = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
